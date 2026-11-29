@@ -32,3 +32,24 @@
 4. **Verify changes:** Run relevant checks. For a reproducible logic bug, use a failing test to demonstrate the fix when practical. Record manual checks and known limitations; follow the selected Build 4 evaluation track.
 5. **Zero secrets in code:** Never hardcode API keys, tokens, or credentials. Always read from environment variables (`.env`) and update `.env.example` when new variables are needed.
 6. **Stop when looping:** If a fix fails twice in a row, stop, summarize what failed, and ask the human before trying a third approach.
+
+## 4. Shipping (how to deploy)
+The app is a static page published by **GitHub Pages** from the `/docs` folder of `main`.
+1. Edit and test the app locally in `prototype/index.html` (`python3 -m http.server 8000`, open http://localhost:8000/prototype/).
+2. Copy it to the published folder: `cp prototype/index.html docs/app.html`.
+3. Run the secret-key search before every upload: `grep -rnIE 'sb_secret_|service_role|sk-or-|sk-ant-|sk-proj-|sk_live_' --exclude-dir=.git .` (only the placeholder in `.env.example` may match).
+4. The human uploads the changed files on GitHub (Add file → Upload files) **into the matching folder** and clicks Commit changes. The agent has no push access.
+5. Wait about 1 minute, then verify the live app on a phone: https://building-with-ai-f26.github.io/jh10778-build-with-ai/app.html (search a book → reflection → five gems → save to My Log).
+6. **Rollback:** on GitHub open the file's History, open the last good version, copy it back and commit, or ask the agent to restore it from git history.
+
+## 5. Ask me first
+The agent must stop and ask the human before:
+- Deleting data or files, or changing a database (localStorage/IndexedDB schema migrations, any future Supabase tables).
+- Anything with keys, secrets, tokens or permissions (creating `.env`, adding API keys, GitHub settings, OAuth).
+- Anything that costs money (paid APIs, AI models, hosting upgrades).
+- Running destructive git commands (`git reset --hard`, force push, deleting branches).
+
+## 6. Rules learned from real mistakes
+- **Upload to the right folder.** In Build 2, `index.html` and `hidden_shelf_screenshot.jpg` were uploaded to the repo root instead of `docs/`. Always tell the human the exact upload URL ending in the target folder (e.g. `/upload/main/docs`) and check with `git fetch` + `git diff origin/main` after every upload.
+- **The app UI must be English only.** Chinese text slipped back into the prototype once. Check for non-English UI text before shipping.
+- **Read the assignment before building.** In Build 3 the agent assumed the task was "core workflow" and wrote the build log before reading the real brief ("Go Live & Security Audit"). Ask for or read the brief first.

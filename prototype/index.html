@@ -129,7 +129,7 @@
   button.vote:hover { border-color: var(--accent); }
   button.vote.on { background: var(--chip); border-color: var(--accent); }
 
-  /* ---------- Me: profile header (like 小紅書 / Instagram) ---------- */
+  /* ---------- Me: profile header (like Xiaohongshu / Instagram) ---------- */
   .profile { padding: 2px 2px 14px; }
   .profile-top { display:flex; align-items:center; gap: 14px; }
   .avatar { width: 68px; height: 68px; border-radius: 50%; flex: none; display:flex; align-items:center; justify-content:center;
@@ -190,7 +190,7 @@
   .ghost-row .lines { flex: 1; }
   .ghost-row .ghost-line { margin: 7px 0; }
 
-  /* Center "+" in the tab bar (quick add, like 小紅書) */
+  /* Center "+" in the tab bar (quick add, like Xiaohongshu) */
   button.tab-add { flex: none; align-self: center; width: 46px; height: 32px; margin: 0 4px 12px; padding: 0; border-radius: 11px; background: var(--accent); color: var(--on-accent); font: 400 24px/1 -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; justify-content:center; }
 
   /* ---------- Popups: iOS-style bottom sheets inside the phone screen ---------- */
@@ -241,6 +241,56 @@
   .q-item p { margin: 0; font-style: italic; font-size: 13.5px; }
   .q-item img { display:block; max-width: 100%; max-height: 260px; border-radius: 8px; margin-top: 6px; }
   .q-meta { font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 3px; }
+  /* ---------- Explore feed: other readers' book posts ---------- */
+  .feed-tabs { display:flex; gap: 6px; margin: 0 0 12px; }
+  .post { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+  .post-head { display:flex; align-items:center; gap: 9px; padding: 10px 12px; }
+  .mini-avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display:flex; align-items:center; justify-content:center; font: 600 13px Georgia, serif; color: #fff; border: 1.5px solid rgba(243,236,224,.6); }
+  .post-who { flex: 1; min-width: 0; line-height: 1.25; }
+  .post-who b { display:block; font: 600 13px -apple-system, "Segoe UI", sans-serif; }
+  .post-who span { font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  button.follow { margin: 0; padding: 4px 12px; font-size: 12px; border-radius: 999px; }
+  button.follow.on { background: transparent; color: var(--ink); border: 1px solid rgba(243,236,224,.4); }
+  /* The "photo": a little scene drawn with CSS, with the real book cover in it */
+  .scene { position: relative; height: 230px; overflow: hidden; }
+  .scene .ph-book { position:absolute; width: 92px; height: 138px; border-radius: 2px 4px 4px 2px; background: #3a281c center/cover no-repeat; box-shadow: 6px 10px 18px rgba(0,0,0,.45); }
+  .scene .prop { position:absolute; line-height: 1; }
+  .scene .shine { position:absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.18), transparent 45%); pointer-events: none; }
+  .scene.beach { background: radial-gradient(circle at 82% 16%, #fff6c9 0 18px, rgba(255,246,201,.35) 19px 34px, transparent 35px), linear-gradient(180deg, #9fd3e6 0 34%, #3f93ad 34% 46%, #63b3c7 46% 49%, #ecd6a6 49% 100%); }
+  .scene.couch { background: linear-gradient(180deg, #6b5546 0 52%, #4a3a30 52% 100%); }
+  .scene.couch::before { content:""; position:absolute; left: -10px; right: -10px; top: 70px; height: 120px; border-radius: 26px; background: linear-gradient(180deg, #a3765a, #7b5440); box-shadow: inset 0 -16px 0 rgba(0,0,0,.18); }
+  .scene.couch::after { content:""; position:absolute; left: 18px; top: 52px; width: 70px; height: 62px; border-radius: 14px; background: #d9c3a0; transform: rotate(-10deg); box-shadow: 0 6px 10px rgba(0,0,0,.25); }
+  .scene.cafe { background: linear-gradient(180deg, #e8d9bf 0 22%, #cdb48e 22% 55%, #5b3c26 55% 100%); }
+  .scene.cafe::before { content:""; position:absolute; left: 0; right: 0; top: 55%; height: 6px; background: #7a5238; }
+  .scene.bed { background: linear-gradient(180deg, #3b3550 0 30%, #ece7df 30% 100%); }
+  .scene.bed::before { content:""; position:absolute; left: 20px; top: 42px; width: 120px; height: 60px; border-radius: 20px; background: #fbf8f2; box-shadow: 0 6px 12px rgba(0,0,0,.18); }
+  .scene.bed::after { content:""; position:absolute; left: -20px; right: -20px; bottom: -30px; height: 110px; border-radius: 50% 50% 0 0; background: #c7d3e3; }
+  .scene.park { background: radial-gradient(circle at 18% 20%, #fff2b8 0 14px, transparent 15px), linear-gradient(180deg, #b9dcef 0 40%, #7fb069 40% 100%); }
+  .scene.park::before { content:""; position:absolute; left: 30px; right: 30px; top: 120px; height: 100px; border-radius: 6px; background: repeating-linear-gradient(90deg, #d45d4c 0 22px, #f3ece0 22px 44px); opacity: .9; transform: perspective(300px) rotateX(35deg); }
+  .scene.train { background: linear-gradient(180deg, #2c2a33 0 12%, #8eb3c9 12% 60%, #4f7a5a 60% 78%, #2c2a33 78% 100%); }
+  .scene.train::before { content:""; position:absolute; inset: 12% 0 22% 0; background: repeating-linear-gradient(90deg, transparent 0 60px, rgba(255,255,255,.15) 60px 64px); filter: blur(2px); }
+  .scene.train::after { content:""; position:absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #6b4b3a; }
+  .scene.window { background: linear-gradient(180deg, #4b5a6a 0 70%, #6e533f 70% 100%); }
+  .scene.window::before { content:""; position:absolute; left: 24px; right: 24px; top: 16px; height: 130px; border: 6px solid #d8cbb5; border-radius: 4px; background: repeating-linear-gradient(100deg, rgba(255,255,255,.12) 0 2px, transparent 2px 14px), linear-gradient(180deg, #7d93a8, #5b6f82); }
+  .post-actions { display:flex; align-items:center; gap: 4px; padding: 6px 8px 0; }
+  button.icon-btn { background: none; border: 0; margin: 0; padding: 4px 6px; color: var(--ink); font: 13px -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; gap: 4px; }
+  button.icon-btn .i { font-size: 19px; }
+  button.icon-btn.liked .i { color: #e0605a; }
+  button.save-btn { margin: 0 0 0 auto; padding: 5px 11px; font-size: 12px; border-radius: 999px; }
+  button.save-btn.done { background: var(--chip); color: var(--chip-ink); }
+  .post-body { padding: 4px 13px 12px; }
+  .post-book { font: 600 14px Georgia, serif; }
+  .post-book .by { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); font-weight: 400; }
+  .post-score { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 1px; }
+  .post-text { font-size: 13px; margin: 7px 0 0; line-height: 1.5; }
+  .post-text b { font: 600 12.5px -apple-system, "Segoe UI", sans-serif; margin-right: 4px; }
+  button.more-comments { background: none; border: 0; margin: 6px 0 0; padding: 0; color: var(--muted); font: 12px -apple-system, "Segoe UI", sans-serif; }
+  .comment { display:flex; gap: 9px; padding: 8px 0; border-bottom: 1px solid rgba(86,64,47,.5); font-size: 13px; }
+  .comment .mini-avatar { width: 28px; height: 28px; font-size: 11px; }
+  .comment b { font: 600 12.5px -apple-system, "Segoe UI", sans-serif; margin-right: 4px; }
+  .comment .when { display:block; font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 2px; }
+  .comment-input { display:flex; gap: 8px; align-items:center; margin-top: 12px; }
+  .comment-input button { margin: 0; }
 </style>
 </head>
 <body>
@@ -319,22 +369,12 @@
     </div>
   </div>
 
-  <!-- ========== EXPLORE TAB (coming soon) ========== -->
+  <!-- ========== EXPLORE TAB: other readers' book posts ========== -->
   <div id="exploreView" class="view hidden">
     <h1 class="page-title">Explore</h1>
-    <p class="page-sub">See what other readers are logging.</p>
-    <div class="card soon">
-      <div class="big">🧭</div>
-      <h2>Readers' feeds</h2>
-      <p>Browse other readers' shelves, quotes and reflections, and find hidden gems through people with taste like yours.</p>
-      <span class="badge-soon">Coming in a later build</span>
-    </div>
-    <div class="ghost-feed" aria-hidden="true">
-      <div class="ghost-card"><div class="ghost-img" style="height:150px"></div><div class="ghost-line"></div><div class="ghost-line short"></div></div>
-      <div class="ghost-card"><div class="ghost-img" style="height:110px"></div><div class="ghost-line"></div><div class="ghost-line short"></div></div>
-      <div class="ghost-card"><div class="ghost-img" style="height:120px"></div><div class="ghost-line"></div><div class="ghost-line short"></div></div>
-      <div class="ghost-card"><div class="ghost-img" style="height:160px"></div><div class="ghost-line"></div><div class="ghost-line short"></div></div>
-    </div>
+    <p class="page-sub">See what other readers are loving right now.</p>
+    <div id="exploreFeed"></div>
+    <p class="note" style="text-align:center">Demo posts for this prototype. Real accounts come in a later build.</p>
   </div>
 
   <!-- ========== BOOK CLUB TAB (coming soon) ========== -->
@@ -369,7 +409,7 @@
         <div class="profile-stats">
           <span><b id="statBooks">0</b>books</span>
           <span><b id="statQuotes">0</b>quotes</span>
-          <span><b id="statReading">0</b>reading</span>
+          <span><b id="statFollowing">0</b>following</span>
         </div>
         <div class="profile-actions">
           <button class="secondary" id="editProfileBtn">Edit profile</button>
@@ -389,14 +429,26 @@
 
 <!-- Bottom tab bar, like an iPhone app -->
 <nav class="tabbar">
-  <button class="tab on" data-view="discover"><span class="icon">🔭</span>Discover</button>
   <button class="tab" data-view="explore"><span class="icon">🧭</span>Explore</button>
-  <button class="tab-add" id="addEntryBtn" aria-label="Add a book">+</button>
   <button class="tab" data-view="club"><span class="icon">☕</span>Book Club</button>
+  <button class="tab-add" id="addEntryBtn" aria-label="Add a book">+</button>
+  <button class="tab on" data-view="discover"><span class="icon">🔭</span>Discover</button>
   <button class="tab" data-view="log"><span class="icon">👤</span>Me</button>
 </nav>
 <div class="home-indicator" aria-hidden="true"></div>
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+<!-- Popup: comments on an Explore post -->
+<div class="sheet hidden" id="commentsDialog" role="dialog" aria-modal="true">
+  <h2>Comments</h2>
+  <p class="note" id="commentsFor" style="margin-top:-6px"></p>
+  <div id="commentList"></div>
+  <div class="comment-input">
+    <input id="commentText" placeholder="Add a comment…" maxlength="300" />
+    <button id="commentPost" class="small">Post</button>
+  </div>
+  <div class="row-actions"><button class="secondary" id="commentClose">Close</button></div>
+</div>
 
 <!-- Popup: view one book in the log -->
 <div class="sheet hidden" id="detailDialog" role="dialog" aria-modal="true">
@@ -918,6 +970,7 @@ function showView(name) {
   document.querySelectorAll("button.tab").forEach(t => t.classList.toggle("on", t.dataset.view === name));
   Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
   if (name === "log") { renderProfile(); renderLog(); }
+  if (name === "explore") renderExplore();
   $("content").scrollTop = 0;
   track("tab_opened", { tab: name });
 }
@@ -933,7 +986,7 @@ function renderLog() {
   const all = loadLog();
   $("statBooks").textContent = all.length;
   $("statQuotes").textContent = all.reduce((n, e) => n + e.quotes.length, 0);
-  $("statReading").textContent = all.filter(e => e.status === "reading").length;
+  $("statFollowing").textContent = loadSocial().following.length;
 
   // Three shelves: Finished / Reading / To read
   $("logSubtabs").innerHTML = "";
@@ -1264,7 +1317,7 @@ const loadProfile = () => ({ name: "", handle: "", bio: "", hasPhoto: false, ...
 let profileDraft = null;
 async function paintAvatar(el, profile, photoSrc) {
   const initial = (profile.name || "R").trim().charAt(0).toUpperCase();
-  const src = photoSrc !== undefined ? photoSrc : (profile.hasPhoto ? await photos.get("avatar") : null);
+  const src = photoSrc !== undefined ? photoSrc : (profile.hasPhoto ? await photos.get("avatar") : (profile.dog ? DOG_AVATAR : null));
   el.style.backgroundImage = src ? `url(${src})` : "";
   el.textContent = src ? "" : initial;
 }
@@ -1298,7 +1351,7 @@ $("pPhoto").onchange = async ev => {
 $("pRemovePhoto").onclick = () => { profileDraft.photo = null; paintAvatar($("pAvatar"), { ...profileDraft, name: $("pName").value }, null); };
 $("pCancel").onclick = () => closeSheet("profileDialog");
 $("pSave").onclick = async () => {
-  const next = { name: $("pName").value.trim(), handle: $("pHandle").value.trim().replace(/^@/, "").replace(/\s+/g, "."), bio: $("pBio").value.trim(), hasPhoto: profileDraft.hasPhoto };
+  const next = { name: $("pName").value.trim(), handle: $("pHandle").value.trim().replace(/^@/, "").replace(/\s+/g, "."), bio: $("pBio").value.trim(), hasPhoto: profileDraft.hasPhoto, dog: !!profileDraft.dog && profileDraft.photo !== null };
   if (profileDraft.photo) { await photos.put("avatar", profileDraft.photo); next.hasPhoto = true; }
   if (profileDraft.photo === null) { photos.del("avatar"); next.hasPhoto = false; }
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch (e) {}
@@ -1319,6 +1372,265 @@ $("saveToLogBtn").onclick = () => {
     change: $("change").value.trim()
   }, "discover_reflection");
 };
+
+// =====================================================================
+// DEMO DATA: a sample profile (with a dog photo) and a shelf of books,
+// loaded once on a first visit so the app never looks empty in a demo.
+// =====================================================================
+const DEMO_KEY = "hiddenShelf.demoSeeded.v1";
+const DOG_AVATAR = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<rect width="120" height="120" fill="#8db871"/><circle cx="60" cy="130" r="58" fill="#5f8a4a"/>
+<path d="M22 30 L38 62 L50 40 Z" fill="#c9823f"/><path d="M98 30 L82 62 L70 40 Z" fill="#c9823f"/>
+<path d="M27 36 L39 58 L47 42 Z" fill="#f3c9a8"/><path d="M93 36 L81 58 L73 42 Z" fill="#f3c9a8"/>
+<ellipse cx="60" cy="68" rx="34" ry="31" fill="#d99550"/>
+<path d="M60 44 C52 60 40 70 38 84 C46 96 74 96 82 84 C80 70 68 60 60 44 Z" fill="#fbf3e6"/>
+<circle cx="47" cy="64" r="4.2" fill="#2b1d14"/><circle cx="73" cy="64" r="4.2" fill="#2b1d14"/>
+<circle cx="48.3" cy="62.6" r="1.3" fill="#fff"/><circle cx="74.3" cy="62.6" r="1.3" fill="#fff"/>
+<ellipse cx="60" cy="76" rx="6" ry="4.4" fill="#2b1d14"/>
+<path d="M60 80 Q60 86 54 87 M60 80 Q60 86 66 87" stroke="#2b1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M56 87 Q60 97 64 87 Z" fill="#e8737a"/>
+<circle cx="40" cy="76" r="4" fill="#f2a99a" opacity=".6"/><circle cx="80" cy="76" r="4" fill="#f2a99a" opacity=".6"/>
+</svg>`);
+
+const B = (key, title, author, year, cover_i) => ({ key: "/works/" + key, title, author, year, cover_i });
+const BOOKS = {
+  kitchen: B("OL2637558W", "Kitchen", "Banana Yoshimoto", 1988, 569477),
+  cstore: B("OL19744024W", "Convenience Store Woman", "Sayaka Murata", 2016, 9315164),
+  housekeeper: B("OL8397574W", "The Housekeeper and the Professor", "Yoko Ogawa", 2003, 6609000),
+  stoner: B("OL3511459W", "Stoner", "John Williams", 1965, 8310729),
+  piranesi: B("OL20893680W", "Piranesi", "Susanna Clarke", 2020, 10226290),
+  klara: B("OL20883297W", "Klara and the Sun", "Kazuo Ishiguro", 2021, 10648686),
+  remains: B("OL59048W", "The Remains of the Day", "Kazuo Ishiguro", 1989, 95742),
+  norwegian: B("OL2625457W", "Norwegian Wood", "Haruki Murakami", 1987, 2237620),
+  coffee: B("OL20832477W", "Before the Coffee Gets Cold", "Toshikazu Kawaguchi", 2015, 10138333),
+  vegetarian: B("OL17334243W", "The Vegetarian", "Han Kang", 2007, 7412625),
+  hmart: B("OL22448002W", "Crying in H Mart", "Michelle Zauner", 2021, 10462708),
+  moscow: B("OL17797130W", "A Gentleman in Moscow", "Amor Towles", 2016, 11326818),
+  prince: B("OL24259583W", "The Little Prince", "Antoine de Saint-Exupéry", 1943, 10746692),
+  pachinko: B("OL17762217W", "Pachinko", "Min Jin Lee", 2017, 8044605),
+  smallthings: B("OL23020966W", "Small Things Like These", "Claire Keegan", 2021, 10507091),
+  tomorrow: B("OL26004554W", "Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin", 2022, 12859975),
+  sweetgrass: B("OL16819897W", "Braiding Sweetgrass", "Robin Wall Kimmerer", 2013, 7281575),
+  memory: B("OL45560574W", "The Memory Police", "Yoko Ogawa", 1994, 15223719),
+  circe: B("OL18012166W", "Circe", "Madeline Miller", 2018, 8739376),
+  bluets: B("OL5814581W", "Bluets", "Maggie Nelson", 2009, 8457107),
+  hours: B("OL30838W", "The Hours", "Michael Cunningham", 1998, 223032),
+  dalloway: B("OL39349W", "Mrs Dalloway", "Virginia Woolf", 1925, 6397580),
+  foster: B("OL19956847W", "Foster", "Claire Keegan", 2010, 10335372),
+  giovanni: B("OL228702W", "Giovanni's Room", "James Baldwin", 1956, 97395),
+  abandonment: B("OL8958583W", "The Days of Abandonment", "Elena Ferrante", 2002, 961726),
+  levy: B("OL19980148W", "Things I Don't Want to Know", "Deborah Levy", 2013, 12135639),
+  belljar: B("OL1865528W", "The Bell Jar", "Sylvia Plath", 1963, 8477115)
+};
+
+// [book, status, date finished, rating, labels, three words, note, quotes]
+const DEMO_LOG = [
+  ["kitchen", "finished", "2026-11-14", 10, ["🌍 Translated lit", "💔 Grief & healing", "🍳 Food"], ["quiet", "tender", "healing"], "Mikage cooking at midnight to feel at home again.", ["Kitchens are the place where she feels safest, even after losing everyone.", "Grief and hunger sit side by side in this book."]],
+  ["smallthings", "finished", "2026-11-02", 9, ["👨‍👩‍👧 Family"], ["small", "brave", "wintry"], "Bill choosing to do the right thing on the walk home.", ["One quiet choice can be the bravest thing a person does."]],
+  ["housekeeper", "finished", "2026-10-21", 9, ["🌍 Translated lit", "👨‍👩‍👧 Family"], ["gentle", "warm", "curious"], "The professor's notes pinned to his suit so he can remember.", []],
+  ["piranesi", "finished", "2026-10-05", 9, ["🐉 Fantasy"], ["strange", "peaceful", "wondrous"], "Counting the statues in the endless house.", ["The house is kind to the one who pays attention to it."]],
+  ["cstore", "finished", "2026-09-18", 8, ["🌍 Translated lit", "😂 Humor"], ["odd", "funny", "honest"], "Keiko hearing the store's sounds like music.", []],
+  ["klara", "finished", "2026-09-01", 8, ["🚀 Sci-fi", "👨‍👩‍👧 Family"], ["hopeful", "lonely", "soft"], "Klara waiting for the Sun in the field.", []],
+  ["stoner", "finished", "2026-08-12", 10, ["💭 Philosophy"], ["quiet", "sad", "beautiful"], "A plain life told so carefully that it feels huge.", ["A small life is still a whole life."]],
+  ["remains", "finished", "2026-07-25", 9, ["📜 History"], ["restrained", "regretful", "elegant"], "Stevens on the pier at the end, finally letting himself feel.", []],
+  ["coffee", "finished", "2026-07-03", 7, ["🌍 Translated lit", "💔 Grief & healing"], ["cozy", "bittersweet", "short"], "You can go back in time, but nothing changes except you.", []],
+  ["vegetarian", "finished", "2026-06-10", 8, ["🌍 Translated lit"], ["dark", "strange", "haunting"], "Yeong-hye refusing meat and everyone around her falling apart.", []],
+  ["hmart", "finished", "2026-05-22", 9, ["🍳 Food", "💔 Grief & healing", "👨‍👩‍👧 Family"], ["raw", "loving", "delicious"], "Cooking her mom's recipes from YouTube videos.", ["Food is how she keeps talking to her mom."]],
+  ["moscow", "finished", "2026-04-30", 8, ["📜 History", "😂 Humor"], ["charming", "witty", "warm"], "The Count making a whole world inside one hotel.", []],
+  ["prince", "finished", "2026-04-02", 10, ["💭 Philosophy"], ["simple", "wise", "tender"], "The fox explaining what it means to be tamed.", ["What makes something precious is the time you spend on it."]],
+  ["norwegian", "finished", "2026-03-11", 7, ["🌍 Translated lit", "💕 Romance"], ["melancholy", "dreamy", "young"], "Walking with Naoko in the rain.", []],
+  ["pachinko", "finished", "2026-02-15", 9, ["📜 History", "👨‍👩‍👧 Family"], ["epic", "patient", "moving"], "Sunja selling kimchi at the train station to survive.", []],
+  ["tomorrow", "reading", "", null, ["🎨 Art & design"], ["playful", "nostalgic"], "", ["Making games together is its own kind of love story."]],
+  ["sweetgrass", "reading", "", null, ["🌱 Self-growth"], ["calm", "grateful"], "", []],
+  ["memory", "reading", "", null, ["🌍 Translated lit"], ["eerie", "quiet"], "", []],
+  ["circe", "want", "", null, ["🐉 Fantasy"], [], "", []],
+  ["bluets", "want", "", null, ["🖋️ Poetry"], [], "", []],
+  ["hours", "want", "", null, [], [], "", []],
+  ["dalloway", "want", "", null, [], [], "", []]
+];
+
+function seedDemoData() {
+  try { seedDemoDataNow(); } catch (e) {}
+}
+function seedDemoDataNow() {
+  let seeded = false;
+  try { seeded = !!localStorage.getItem(DEMO_KEY); } catch (e) { return; }
+  if (seeded) return;
+  if (!loadLog().length) {
+    const now = Date.now();
+    storeLog(DEMO_LOG.map(([k, status, date, rating, labels, adjectives, moment, quotes], i) => normalizeEntry({
+      id: "demo" + i, book: BOOKS[k], status, dateFinished: date, rating, labels, adjectives, moment, change: "",
+      quotes: quotes.map((text, j) => ({ id: `demoq${i}_${j}`, text, page: "", photoId: "", addedAt: date || "" })),
+      createdAt: new Date(now - i * 86400000).toISOString()
+    })));
+  }
+  const p = loadJSON(PROFILE_KEY, null);
+  if (!p || !p.name) {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({
+      name: "Mochi & Me", handle: "mochi.reads", hasPhoto: false, dog: true,
+      bio: "Reading with my dog Mochi 🐶\nQuiet books, translated lit, rainy-day stories."
+    }));
+  }
+  localStorage.setItem(DEMO_KEY, "1");
+}
+
+// =====================================================================
+// EXPLORE: other readers' book posts. You can like, comment, follow,
+// and add their book to your To read shelf. (Demo posts for now.)
+// =====================================================================
+const SOCIAL_KEY = "hiddenShelf.social.v1";
+const loadSocial = () => ({ following: [], liked: [], comments: {}, ...loadJSON(SOCIAL_KEY, {}) });
+const storeSocial = s => { try { localStorage.setItem(SOCIAL_KEY, JSON.stringify(s)); } catch (e) {} };
+
+const READERS = {
+  jules: { name: "Jules Moreau", handle: "jules.beachreads", color: "#d9824b" },
+  theo: { name: "Theo Martins", handle: "theo_on_the_couch", color: "#7a6bb5" },
+  aiko: { name: "Aiko Tanaka", handle: "aiko.bookmarks", color: "#c65b7c" },
+  noor: { name: "Noor Haddad", handle: "noor.annotates", color: "#4f8fa8" },
+  lena: { name: "Lena Park", handle: "lena.reads", color: "#5f8a4a" },
+  mateo: { name: "Mateo Silva", handle: "mateo.trainreads", color: "#b0893e" },
+  sam: { name: "Sam Rivera", handle: "samreadsslow", color: "#8a5a44" }
+};
+// scene = where the photo was taken; props = little things in the photo
+const POSTS = [
+  { id: "p1", by: "jules", ago: "2h", scene: "beach", book: "foster", rating: 10, words: ["tender", "quiet", "aching"], likes: 214,
+    book_pos: "left:120px;top:96px;transform:rotate(-12deg)", props: [["🕶️", "left:40px;top:150px;font-size:34px"], ["🐚", "left:250px;top:180px;font-size:26px"], ["🧴", "left:270px;top:110px;font-size:30px"]],
+    text: "Read this in one sitting on the sand. Under 100 pages and I had to put my sunglasses on so nobody saw me cry. A summer, a farm, and a child finally being cared for.",
+    comments: [["aiko", "Keegan never misses.", "1h"], ["theo", "Adding this to my list right now.", "45m"]] },
+  { id: "p2", by: "theo", ago: "5h", scene: "couch", book: "giovanni", rating: 9, words: ["raw", "lyrical", "haunting"], likes: 142,
+    book_pos: "left:150px;top:62px;transform:rotate(6deg)", props: [["☕", "left:262px;top:150px;font-size:30px"], ["🧶", "left:40px;top:160px;font-size:28px"]],
+    text: "Sunday on the couch, blanket on, tea gone cold. Baldwin writes about shame and love so honestly it hurts. Paris feels like a fever dream.",
+    comments: [["lena", "This one stayed with me for weeks.", "3h"]] },
+  { id: "p3", by: "aiko", ago: "1d", scene: "cafe", book: "abandonment", rating: 8, words: ["furious", "sharp", "gripping"], likes: 98,
+    book_pos: "left:70px;top:70px;transform:rotate(-5deg)", props: [["☕", "left:210px;top:110px;font-size:40px"], ["🥐", "left:250px;top:170px;font-size:30px"]],
+    text: "Not a cozy café read, but I couldn't stop. Ferrante goes straight into the mess of a marriage ending. Brutal and brilliant.",
+    comments: [["noor", "The dog scene. I still think about it.", "20h"], ["sam", "Is it as intense as the Naples books?", "18h"], ["aiko", "@samreadsslow more intense, honestly", "17h"]] },
+  { id: "p4", by: "noor", ago: "1d", scene: "bed", book: "levy", rating: 9, words: ["wise", "witty", "freeing"], likes: 176,
+    book_pos: "left:150px;top:70px;transform:rotate(9deg)", props: [["🕯️", "left:40px;top:150px;font-size:32px"], ["🌙", "left:270px;top:20px;font-size:26px"]],
+    text: "Three nights of bedtime reading. A small book about writing, leaving, and starting again. I underlined half of it.",
+    comments: [["jules", "Her living autobiography series is so good.", "22h"]] },
+  { id: "p5", by: "mateo", ago: "2d", scene: "train", book: "bluets", rating: 9, words: ["blue", "fragmented", "intimate"], likes: 87,
+    book_pos: "left:110px;top:58px;transform:rotate(-7deg)", props: [["🎧", "left:260px;top:150px;font-size:30px"]],
+    text: "Read on the train to Boston. Short numbered thoughts about the color blue and heartbreak. Perfect for small pockets of time.",
+    comments: [] },
+  { id: "p6", by: "lena", ago: "3d", scene: "park", book: "belljar", rating: 8, words: ["dark", "honest", "unforgettable"], likes: 131,
+    book_pos: "left:140px;top:76px;transform:rotate(-14deg)", props: [["🍓", "left:50px;top:170px;font-size:28px"], ["🌳", "left:250px;top:30px;font-size:46px"]],
+    text: "Picnic read, which is funny because it is not a sunny book. Esther's voice is so clear and so sharp. Hard to read, impossible to forget.",
+    comments: [["theo", "The fig tree passage!", "2d"]] },
+  { id: "p7", by: "sam", ago: "4d", scene: "window", book: "smallthings", rating: 10, words: ["small", "brave", "wintry"], likes: 203,
+    book_pos: "left:116px;top:82px;transform:rotate(4deg)", props: [["🌧️", "left:52px;top:34px;font-size:28px"], ["🍵", "left:250px;top:180px;font-size:30px"]],
+    text: "Rainy afternoon by the window. Short, quiet, and it builds to one decision that made me hold my breath. Perfect December book.",
+    comments: [["jules", "Keegan again! We have the same taste.", "3d"]] }
+];
+
+const initials = name => name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+const miniAvatar = r => r === "you"
+  ? `<div class="mini-avatar" style="background:url(${DOG_AVATAR}) center/cover"></div>`
+  : `<div class="mini-avatar" style="background:${READERS[r].color}">${esc(initials(READERS[r].name))}</div>`;
+const nameOf = r => r === "you" ? (loadProfile().handle || "you") : READERS[r].handle;
+const postComments = (post, social) => [...post.comments.map(([who, text, when]) => ({ who, text, when })), ...(social.comments[post.id] || [])];
+
+function saveButtonLabel(book) {
+  const e = findEntryByBook(book);
+  if (!e) return { text: "+ To read", done: false };
+  return { text: e.status === "want" ? "✓ In To read" : "✓ On your shelf", done: true };
+}
+
+function renderExplore() {
+  const social = loadSocial();
+  const feed = $("exploreFeed");
+  feed.innerHTML = "";
+  POSTS.forEach(post => {
+    const r = READERS[post.by], book = BOOKS[post.book], info = scoreInfo(post.rating);
+    const following = social.following.includes(post.by);
+    const liked = social.liked.includes(post.id);
+    const comments = postComments(post, social);
+    const save = saveButtonLabel(book);
+    const el = document.createElement("article");
+    el.className = "post";
+    el.innerHTML = `
+      <div class="post-head">${miniAvatar(post.by)}
+        <div class="post-who"><b>${esc(r.name)}</b><span>@${esc(r.handle)} · ${esc(post.ago)}</span></div>
+        <button class="follow ${following ? "on" : ""}">${following ? "Following" : "Follow"}</button>
+      </div>
+      <div class="scene ${post.scene}">
+        <div class="ph-book" style="background-image:url(${coverUrl(book.cover_i)});${post.book_pos}"></div>
+        ${post.props.map(([e, s]) => `<span class="prop" style="${s}">${e}</span>`).join("")}
+        <div class="shine"></div>
+      </div>
+      <div class="post-actions">
+        <button class="icon-btn like ${liked ? "liked" : ""}" aria-label="Like"><span class="i">${liked ? "♥" : "♡"}</span>${post.likes + (liked ? 1 : 0)}</button>
+        <button class="icon-btn comment" aria-label="Comments"><span class="i">💬</span>${comments.length}</button>
+        <button class="save-btn ${save.done ? "done" : ""}" ${save.done ? "disabled" : ""}>${save.text}</button>
+      </div>
+      <div class="post-body">
+        <div class="post-book">${esc(book.title)} <span class="by">· ${esc(book.author)}</span></div>
+        <div class="post-score">${info.emoji} ${post.rating}/10 · ${esc(info.text)}</div>
+        <div>${post.words.map(w => `<span class="chip">${esc(w)}</span>`).join("")}</div>
+        <p class="post-text"><b>${esc(r.handle)}</b>${esc(post.text)}</p>
+        <button class="more-comments">${comments.length ? `View all ${comments.length} comment${comments.length > 1 ? "s" : ""}` : "Add a comment…"}</button>
+      </div>`;
+    el.querySelector(".follow").onclick = () => toggleFollow(post.by);
+    el.querySelector(".like").onclick = () => toggleLike(post.id);
+    el.querySelector(".comment").onclick = () => openComments(post.id);
+    el.querySelector(".more-comments").onclick = () => openComments(post.id);
+    el.querySelector(".save-btn").onclick = () => {
+      saveEntry({ ...blankEntry(), book, status: "want", adjectives: [] }, "explore");
+      track("explore_saved_to_read", { post: post.id, book: book.title });
+      renderExplore();
+    };
+    feed.appendChild(el);
+  });
+}
+function toggleFollow(reader) {
+  const s = loadSocial();
+  const on = !s.following.includes(reader);
+  s.following = on ? [...s.following, reader] : s.following.filter(x => x !== reader);
+  storeSocial(s);
+  track("reader_followed", { reader, following: on });
+  renderExplore();
+}
+function toggleLike(postId) {
+  const s = loadSocial();
+  const on = !s.liked.includes(postId);
+  s.liked = on ? [...s.liked, postId] : s.liked.filter(x => x !== postId);
+  storeSocial(s);
+  track("post_liked", { post: postId, liked: on });
+  renderExplore();
+}
+
+let commentPostId = null;
+function renderComments() {
+  const post = POSTS.find(p => p.id === commentPostId);
+  const list = postComments(post, loadSocial());
+  $("commentsFor").textContent = `${BOOKS[post.book].title} · posted by @${READERS[post.by].handle}`;
+  $("commentList").innerHTML = list.length ? list.map(c => `<div class="comment">${miniAvatar(c.who)}
+      <div><b>${esc(nameOf(c.who))}</b>${esc(c.text)}<span class="when">${esc(c.when)}</span></div></div>`).join("")
+    : `<p class="note">No comments yet. Be the first.</p>`;
+}
+function openComments(postId) {
+  commentPostId = postId;
+  $("commentText").value = "";
+  renderComments();
+  openSheet("commentsDialog");
+}
+function postComment() {
+  const text = $("commentText").value.trim();
+  if (!text || !commentPostId) return;
+  const s = loadSocial();
+  s.comments[commentPostId] = [...(s.comments[commentPostId] || []), { who: "you", text, when: "now" }];
+  storeSocial(s);
+  track("comment_added", { post: commentPostId, length: text.length });
+  $("commentText").value = "";
+  renderComments();
+  renderExplore();
+}
+$("commentPost").onclick = postComment;
+$("commentText").addEventListener("keydown", ev => { if (ev.key === "Enter") postComment(); });
+$("commentClose").onclick = () => closeSheet("commentsDialog");
+
+seedDemoData();
+renderExplore();
 </script>
 </body>
 </html>
