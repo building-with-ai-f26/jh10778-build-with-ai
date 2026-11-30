@@ -578,13 +578,17 @@
 <script>
 // ---------- Config ----------
 const OL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count";
+const FIELDS = "key,title,author_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language";
 const POPULAR_LIMIT = 500; // readers who logged it on Open Library; above this = "already famous"
 // Open Library tags books that hit the New York Times list ("nyt:..." / "New York Times bestseller")
 const BESTSELLER = /^nyt:|best ?seller/i;
 // Keep literature; drop picture books, children's books and self-help
 const LITERARY = /fiction|novel|short stories|poetry|literature/i;
-const NOT_LITERARY = /juvenile|picture book|children|self-help|self-actualization|psychotherapy/i;
+const NOT_LITERARY = /juvenile|picture book|children|self-help|self-actualization|psychotherapy|comic|graphic novel|spiritual|new age|mind and body|harlequin|chick lit|business|\bromance\b/i;
+// Build 4: nonfiction readers (self-help, psychology, brain books) get nonfiction back
+const NONFICTION_BOOK = /self-help|personal development|self-actualization|psychology|conduct of life|success|neuroplasticity|brain|mindfulness|happiness/i;
+const NONFICTION_OK = /self-help|personal development|psychology|conduct of life|mindfulness|happiness|self-realization|emotions|brain|neuroscience|essays|memoir|biography/i;
+const MIN_READERS = 3;   // fewer than this = no evidence anyone read it (not a "gem", just unknown)
 
 // Adjectives -> Open Library subjects
 const MOOD_TO_SUBJECT = {
@@ -596,8 +600,36 @@ const MOOD_TO_SUBJECT = {
   nostalgic:"Memory", family:"Families",
   poetic:"Poetry", hopeful:"Hope",
   philosophical:"Philosophy", "coming-of-age":"Coming of age",
-  nature:"Nature"
+  nature:"Nature",
+  // Build 4: more everyday words people actually type
+  haunting:"Memory", bittersweet:"Grief", tender:"Love", cozy:"Friendship", slow:"Solitude",
+  weird:"Absurd", strange:"Magic realism", dreamy:"Magic realism", reflective:"Self-realization",
+  insightful:"Psychology", inspiring:"Self-realization", motivating:"Self-realization", calm:"Mindfulness",
+  uplifting:"Hope", empowering:"Self-realization", raw:"Psychological fiction", gentle:"Friendship"
 };
+// Clean a typed word: lower case, no punctuation ("QUIET!!" -> "quiet")
+const cleanWord = w => (w || "").toLowerCase().replace(/[^a-z\- ]/g, "").trim();
+// Forgive small typos ("quite" -> "quiet", "healng" -> "healing")
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function moodFor(word) {
+  const w = cleanWord(word);
+  if (!w) return null;
+  if (MOOD_TO_SUBJECT[w]) return { word: w, subject: MOOD_TO_SUBJECT[w] };
+  let best = null;
+  for (const k of Object.keys(MOOD_TO_SUBJECT)) {
+    const dist = editDistance(w, k);
+    if (dist <= (k.length >= 5 ? 2 : 1) && (!best || dist < best.dist)) best = { word: k, subject: MOOD_TO_SUBJECT[k], dist, typed: w };
+  }
+  return best;
+}
+// Is the title something an English reader can read? (Latin letters, and English if the language is known)
+const readableTitle = b => !/[^\u0000-\u024F\u2000-\u206F]/.test(b.title || "") && (!b.language || b.language.includes("eng"));
 
 // Subjects that say nothing about taste
 const GENERIC = /^(fiction|general|accessible book|protected daisy|in library|large type books|lending library|open library staff picks|english literature|american literature|translations into english|fiction, general|nyt:|reading level|literature|novel|long now)/i;
@@ -700,9 +732,15 @@ $("searchBtn").onclick = async () => {
   $("searchNote").textContent = "Searching Open Library…";
   track("book_searched", { query: q });
   try {
-    const docs = (await olSearch({ q, limit: 5 })).slice(0, 4);
+    const docs = (await olSearch({ q, limit: 5, lang: "en" })).slice(0, 4);
     offline = false;
-    $("searchNote").textContent = docs.length ? "Pick the right edition:" : "No match. Try title + author.";
+    const STOP = /^(the|and|for|book|about|that|with|this|from|novel)$/;
+    const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 2 && !STOP.test(w));
+    const hay = docs[0] ? (docs[0].title + " " + (docs[0].author_name || []).join(" ")).toLowerCase() : "";
+    const overlap = words.filter(w => hay.includes(w)).length;
+    $("searchNote").textContent = !docs.length
+      ? `No match for "${q}". Check the spelling or try title + author. You can still get picks from your three words.`
+      : (words.length && /^[\u0000-\u024F\s]*$/.test(hay) && overlap / words.length < 0.5 ? `Not sure we found it. Best guess below; tap the right book, or try title + author.` : "Pick the right edition:");
     docs.forEach(b => {
       const el = document.createElement("div");
       el.className = "book pick";
@@ -729,8 +767,25 @@ $("recBtn").onclick = async () => {
     if (!q) { alertBox("Add a book in Step 1 first."); return; }
     chosen = { title: q, author_name: [], subject: [] };
   }
-  const adjectives = ["a1","a2","a3"].map(id => $(id).value.trim()).filter(Boolean);
-  const moodSubjects = adjectives.map(a => MOOD_TO_SUBJECT[a.toLowerCase()]).filter(Boolean);
+  // Show right away that something is happening (and block double clicks)
+  $("recBtn").disabled = true;
+  $("step3").classList.remove("hidden");
+  $("recs").innerHTML = "";
+  $("recNote").textContent = "Looking past the bestseller lists…";
+  // Build 4: some books have no subjects on Open Library; borrow them from the author's other books
+  if (!offline && !(chosen.subject || []).length && (chosen.author_name || [])[0]) {
+    try {
+      const others = await olSearch({ author: chosen.author_name[0], limit: 6 });
+      chosen = { ...chosen, subject: [...new Set(others.flatMap(d => d.subject || []))].slice(0, 80) };
+    } catch (e) {}
+  }
+  const typedWords = ["a1","a2","a3"].map(id => $(id).value.trim()).filter(Boolean);
+  const moods = typedWords.map(moodFor);
+  const adjectives = moods.map((m, i) => m ? m.word : cleanWord(typedWords[i])).filter(Boolean);
+  const unknownWords = typedWords.filter((w, i) => !moods[i]);
+  const fixedWords = moods.filter(m => m && m.typed);
+  const moodSubjects = moods.filter(Boolean).map(m => m.subject);
+  const nonfiction = (chosen.subject || []).some(s => NONFICTION_BOOK.test(s)) && !(chosen.subject || []).some(s => /fiction/i.test(s));
   const bookSubjects = tasteSubjects(chosen);
   const wanted = [...new Set([...moodSubjects, ...bookSubjects])].slice(0, 5);
   track("reflection_submitted", {
@@ -773,13 +828,21 @@ $("recBtn").onclick = async () => {
     if ((b.readinglog_count || 0) > POPULAR_LIMIT) continue;           // too famous = not hidden
     const rawSubj = b.subject || [];
     if (rawSubj.some(s => BESTSELLER.test(s))) continue;                // was on a bestseller list
-    if (!b.sample && (!rawSubj.some(s => LITERARY.test(s)) || rawSubj.some(s => NOT_LITERARY.test(s)))) continue;
+    if (!b.sample) {
+      if (!readableTitle(b)) continue;                                  // title an English reader can't read
+      if ((b.readinglog_count || 0) < MIN_READERS) continue;            // no evidence anyone read it
+      if (nonfiction) {
+        if (!rawSubj.some(s => NONFICTION_OK.test(s)) || rawSubj.some(s => /fiction|juvenile|fantasy|romance/i.test(s))) continue;
+      } else if (!rawSubj.some(s => LITERARY.test(s)) || rawSubj.some(s => NOT_LITERARY.test(s))) continue;
+    }
     seen.add(id);
     const subj = rawSubj.map(s => s.toLowerCase());
     const matches = wanted.filter(w => subj.some(s => s.includes(w.toLowerCase())));
     if (!matches.length) continue;
     const rating = b.ratings_count >= 3 ? b.ratings_average : 0;
-    scored.push({ b, matches, score: matches.length * 2 + (rating ? rating - 3 : 0) });
+    // Your own words count more than the book's tags
+    const moodMatches = matches.filter(m => moodSubjects.includes(m)).length;
+    scored.push({ b, matches, score: moodMatches * 3 + (matches.length - moodMatches) * 2 + (rating ? rating - 3 : 0) });
   }
   scored.sort((x, y) => y.score - x.score);
   const top = scored.slice(0, 5);
@@ -831,9 +894,14 @@ $("recBtn").onclick = async () => {
     seconds: Math.round((performance.now() - startedAt) / 100) / 10,
     titles: top.map(t => t.b.title)
   });
-  $("recNote").textContent = top.length
-    ? (offline ? "Offline mode: recommendations come from a small hand-picked sample shelf." : "Data: Open Library (free, no API key). Filtered out: NYT bestsellers, books logged by more than " + POPULAR_LIMIT + " readers, children's books and self-help.")
-    : "No hidden gems matched yet. Try different words (e.g. quiet, nostalgic, healing).";
+  // Say honestly what we understood from the input
+  const understood = [];
+  if (fixedWords.length) understood.push("Read " + fixedWords.map(m => `"${m.typed}" as ${m.word}`).join(", ") + ".");
+  if (unknownWords.length) understood.push(`Didn't recognize: ${unknownWords.join(", ")} (try words like quiet, nostalgic, healing, hopeful).`);
+  if (nonfiction) understood.push("Your book is nonfiction, so these picks are nonfiction too.");
+  $("recNote").textContent = (top.length
+    ? (offline ? "Offline mode: recommendations come from a small hand-picked sample shelf." : "Data: Open Library (free, no API key). Filtered out: NYT bestsellers, books logged by more than " + POPULAR_LIMIT + " readers, books almost nobody has read, and titles not in English.")
+    : "No hidden gems matched yet. Try a real book title plus words like quiet, nostalgic, healing.") + (understood.length ? " " + understood.join(" ") : "");
   $("recBtn").disabled = false;
 };
 
