@@ -194,7 +194,49 @@
   .ghost-row .ghost-line { margin: 7px 0; }
 
   /* Center "+" in the tab bar (quick add, like Xiaohongshu) */
-  button.tab-add { flex: none; align-self: center; width: 46px; height: 32px; margin: 0 4px 12px; padding: 0; border-radius: 11px; background: var(--accent); color: var(--on-accent); font: 400 24px/1 -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; justify-content:center; }
+  button.tab-add { flex: none; align-self: flex-start; width: 56px; height: 56px; margin: -24px 4px 0; padding: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 300 32px/1 -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; justify-content:center; border: 4px solid #fff; box-shadow: 0 4px 14px rgba(79,122,58,.45); }
+  button.tab-add:active { transform: scale(.94); }
+
+  /* Me page: shelf header with a clear "+ Add a book" button */
+  .shelf-head { display:flex; align-items:center; justify-content:space-between; gap: 8px; margin-bottom: 10px; }
+  .shelf-head h2 { margin: 0; }
+  .shelf-head button { margin: 0; }
+
+  /* Discover: category dropdown, grouped picks, reflection prompt */
+  select#cat { width: 100%; }
+  .ai-why { margin: 4px 0 6px; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--ink); }
+  .rec-group { font: 600 11px/1 -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--wood); margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .rec-group:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .reflect-cta { display:flex; align-items:center; gap: 10px; margin-top: 14px; padding: 12px; border: 1px dashed var(--brown-line); border-radius: 12px; background: #fdf9f2; }
+  .reflect-cta div { flex: 1; font-size: 13px; line-height: 1.35; }
+  .reflect-cta b { display:block; }
+  .reflect-cta span { color: var(--muted); font-size: 12px; }
+  .reflect-cta button { margin: 0; flex: none; }
+
+  /* Book Club */
+  .club-h { font-size: 15px; margin: 18px 0 8px; }
+  .club { display:flex; gap: 12px; align-items:flex-start; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 14px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .club.find { border-left-color: var(--wood-2); cursor: default; }
+  .club .cover { width: 48px; height: 72px; flex: none; }
+  .club-info { flex: 1; min-width: 0; }
+  .club-name { font: 600 15px Georgia, serif; }
+  .club-meta { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 2px; }
+  .club-reading { font-size: 12.5px; margin-top: 5px; }
+  .club-progress { height: 5px; border-radius: 3px; background: var(--chip); margin-top: 6px; overflow: hidden; }
+  .club-progress i { display:block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .club-faces { display:flex; align-items:center; margin-top: 7px; }
+  .club-faces .mini-avatar { width: 22px; height: 22px; font-size: 9px; margin-right: -6px; }
+  .club-faces span { margin-left: 12px; font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .club-badge { display:inline-block; font: 600 10px -apple-system, "Segoe UI", sans-serif; padding: 2px 7px; border-radius: 999px; background: var(--chip); color: var(--chip-ink); margin-left: 4px; vertical-align: 2px; }
+  .club-badge.private { background: #f3e8dc; color: var(--wood); }
+  .club-actions { margin-top: 8px; display:flex; gap: 8px; align-items:center; }
+  .club-actions button { margin: 0; }
+  .club-actions .pending { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--wood); }
+  .club-detail-top { display:flex; gap: 12px; align-items:flex-start; margin: 6px 0 12px; }
+  .club-detail-top .cover { width: 64px; height: 96px; flex: none; }
+  .club-next { font: 12.5px -apple-system, "Segoe UI", sans-serif; background: var(--chip); color: var(--chip-ink); border-radius: 10px; padding: 8px 10px; margin: 8px 0 4px; }
+
+
 
   /* ---------- Popups: iOS-style bottom sheets inside the phone screen ---------- */
   .sheet-backdrop { position:absolute; inset: 0; background: rgba(40,28,18,.35); z-index: 10; opacity: 0; pointer-events:none; transition: opacity .2s ease; }
@@ -347,7 +389,7 @@
   <!-- ========== DISCOVER TAB ========== -->
   <div id="discoverView" class="view">
     <h1 class="page-title">Discover</h1>
-    <p class="page-sub">Tell us how a book moved you. We'll find the ones the bestseller lists never show you.</p>
+    <p class="page-sub">Tell us one book you loved. We'll find what to read next.</p>
     <!-- STEP 1 -->
     <div class="card">
       <div class="step">Step 1</div>
@@ -361,29 +403,23 @@
     <!-- STEP 2 -->
     <div class="card" id="step2">
       <div class="step">Step 2</div>
-      <h2>Your reflection (the review template)</h2>
-      <label>Three words that describe this book</label>
-      <div class="row3">
-        <input id="a1" placeholder="quiet" />
-        <input id="a2" placeholder="melancholy" />
-        <input id="a3" placeholder="healing" />
-      </div>
-      <label>The one story or moment you still remember</label>
-      <textarea id="story" placeholder="The midnight scene in the kitchen where..."></textarea>
-      <label>What did this book change in you? (optional)</label>
-      <textarea id="change" placeholder="It made me..."></textarea>
-      <button id="recBtn">Find my hidden gems</button>
+      <h2>What do you want next?</h2>
+      <label for="cat">Pick a category</label>
+      <select id="cat"></select>
+      <p class="note" id="catNote" style="margin-top:6px">Pick your book in Step 1 and we'll suggest categories that match it.</p>
+      <button id="recBtn">Find my next books</button>
     </div>
 
     <!-- STEP 3 -->
     <div class="card hidden" id="step3">
       <div class="step">Step 3</div>
-      <h2>Your review card</h2>
-      <div id="reviewCard" class="review"></div>
-      <button id="saveToLogBtn" class="secondary small">+ Save this book to My Log</button>
-      <h2 style="margin-top:18px">5 hidden gems for you</h2>
+      <h2>Picks for you</h2>
       <div id="recs" class="results"></div>
       <p id="recNote" class="note"></p>
+      <div class="reflect-cta" id="reflectCta">
+        <div><b>Loved this book?</b><span>Add it to your Finished shelf and write your reflection there.</span></div>
+        <button id="saveToLogBtn" class="secondary small">+ Add to My Log</button>
+      </div>
     </div>
   </div>
 
@@ -395,21 +431,15 @@
     <p class="note" style="text-align:center">Demo posts for this prototype. Real accounts come in a later build.</p>
   </div>
 
-  <!-- ========== BOOK CLUB TAB (coming soon) ========== -->
+  <!-- ========== BOOK CLUB TAB: small reading groups ========== -->
   <div id="clubView" class="view hidden">
     <h1 class="page-title">Book Club</h1>
     <p class="page-sub">Read together, one chapter at a time.</p>
-    <div class="card soon">
-      <div class="big">☕</div>
-      <h2>Small reading circles</h2>
-      <p>Join or start a club, pick a hidden gem together, and share quotes as you read.</p>
-      <span class="badge-soon">Coming in a later build</span>
-    </div>
-    <div aria-hidden="true">
-      <div class="ghost-row"><div class="ghost-dot"></div><div class="lines"><div class="ghost-line" style="width:60%"></div><div class="ghost-line short"></div></div></div>
-      <div class="ghost-row"><div class="ghost-dot"></div><div class="lines"><div class="ghost-line" style="width:72%"></div><div class="ghost-line short"></div></div></div>
-      <div class="ghost-row"><div class="ghost-dot"></div><div class="lines"><div class="ghost-line" style="width:50%"></div><div class="ghost-line short"></div></div></div>
-    </div>
+    <h2 class="club-h">My clubs</h2>
+    <div id="myClubs"></div>
+    <h2 class="club-h">Find a club</h2>
+    <div id="findClubs"></div>
+    <p class="note" style="text-align:center">Demo clubs for this prototype. Real groups come with accounts in a later build.</p>
   </div>
 
   <!-- ========== ME TAB: profile + reading log ========== -->
@@ -436,6 +466,10 @@
     </div>
 
     <div class="card shelf-card">
+      <div class="shelf-head">
+        <h2>My bookshelf</h2>
+        <button class="small" id="addBookBtn" type="button">+ Add a book</button>
+      </div>
       <div class="subtabs" id="logSubtabs"></div>
       <div class="filters" id="logFilters"></div>
       <div id="logShelves"></div>
@@ -460,6 +494,16 @@
 <div class="sheet hidden" id="postDialog" role="dialog" aria-modal="true">
   <div id="postBody"></div>
   <div class="row-actions"><button class="secondary" id="postClose">Close</button></div>
+</div>
+
+<!-- Popup: one book club (current book, schedule, discussion) -->
+<div class="sheet hidden" id="clubDialog" role="dialog" aria-modal="true">
+  <div id="clubBody"></div>
+  <div class="comment-input">
+    <input id="clubInput" maxlength="300" placeholder="Share a thought with the club…" />
+    <button class="small" id="clubSend" type="button">Post</button>
+  </div>
+  <div class="row-actions"><button class="secondary" id="clubLeave" type="button">Leave club</button><button id="clubClose" type="button">Close</button></div>
 </div>
 
 <!-- Popup: comments on an Explore post -->
@@ -530,17 +574,20 @@
     <button class="secondary small" id="eAddLabel" type="button">Add</button>
   </div>
 
-  <label>Three words that describe this book</label>
-  <div class="row3">
-    <input id="eA1" placeholder="quiet" /><input id="eA2" placeholder="melancholy" /><input id="eA3" placeholder="healing" />
+  <!-- Reflection: only for books you finished -->
+  <div id="eReflect">
+    <hr class="divider" />
+    <div class="section-hint">Your reflection</div>
+    <label>Three words that describe this book</label>
+    <div class="row3">
+      <input id="eA1" placeholder="quiet" /><input id="eA2" placeholder="melancholy" /><input id="eA3" placeholder="healing" />
+    </div>
+    <label>The one story or moment you still remember</label>
+    <textarea id="eStory" placeholder="The midnight scene in the kitchen where..."></textarea>
+    <label>What did this book change in you? (optional)</label>
+    <textarea id="eChange" placeholder="It made me..."></textarea>
   </div>
-
   <hr class="divider" />
-  <div class="section-hint">Longer notes</div>
-  <label>The one story or moment you still remember</label>
-  <textarea id="eStory"></textarea>
-  <label>What did this book change in you? (optional)</label>
-  <textarea id="eChange"></textarea>
   <label>Favorite quotes</label>
   <div id="eQuotes"></div>
   <button class="secondary small" id="eAddQuote" type="button">+ Add another quote</button>
@@ -578,7 +625,7 @@
 <script>
 // ---------- Config ----------
 const OL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language";
+const FIELDS = "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language";
 const POPULAR_LIMIT = 500; // readers who logged it on Open Library; above this = "already famous"
 // Open Library tags books that hit the New York Times list ("nyt:..." / "New York Times bestseller")
 const BESTSELLER = /^nyt:|best ?seller/i;
@@ -688,11 +735,28 @@ function tasteSubjects(book) {
 function growVines() {
   const NS = "http://www.w3.org/2000/svg";
   const greens = ["#6f9a58", "#8db871", "#4f7a3d", "#a8c98f"];
-  const leaf = (x, y, angle, size, i) => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Each leaf sways around the point where it meets the vine, like a light breeze
+  const sway = (el, amount, i) => {
+    if (calm) return;
+    const a = document.createElementNS(NS, "animateTransform");
+    a.setAttribute("attributeName", "transform");
+    a.setAttribute("type", "rotate");
+    a.setAttribute("additive", "sum");
+    a.setAttribute("values", `0;${amount};0;${-amount * 0.6};0`);
+    a.setAttribute("dur", (3.2 + (i * 7) % 10 / 4).toFixed(2) + "s");
+    a.setAttribute("begin", (-((i * 13) % 30) / 10).toFixed(1) + "s");
+    a.setAttribute("repeatCount", "indefinite");
+    a.setAttribute("calcMode", "spline");
+    a.setAttribute("keySplines", "0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1");
+    el.appendChild(a);
+  };
+  const leaf = (x, y, angle, size, i, moving) => {
     const p = document.createElementNS(NS, "path");
     p.setAttribute("d", "M0,0 C4,-7 15,-7 20,0 C15,7 4,7 0,0Z");
     p.setAttribute("fill", greens[i % greens.length]);
     p.setAttribute("transform", `translate(${x},${y}) rotate(${angle}) scale(${size})`);
+    if (moving) sway(p, 9 + (i % 4) * 3, i);
     return p;
   };
   document.querySelectorAll("path.vine-stem").forEach((stem, v) => {
@@ -708,16 +772,21 @@ function growVines() {
       const p = stem.getPointAtLength(d), q = stem.getPointAtLength(Math.min(len, d + 1));
       const dir = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
       const side = i % 2 ? 1 : -1;
-      svg.appendChild(leaf(p.x, p.y, dir + side * (45 + (i * 7) % 25), 0.75 + ((i * 13 + v * 5) % 10) / 22, i + v));
+      svg.appendChild(leaf(p.x, p.y, dir + side * (45 + (i * 7) % 25), 0.75 + ((i * 13 + v * 5) % 10) / 22, i + v, true));
       // Little hanging tendrils on the top garland
       if (hang && i % 3 === 1) {
         const drop = 26 + (i * 11) % 34;
+        // The whole tendril swings from where it hangs, and its leaves flutter
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("transform", `translate(${p.x},${p.y})`);
         const t = document.createElementNS(NS, "path");
-        t.setAttribute("d", `M${p.x},${p.y} q${side * 6},${drop / 2} 0,${drop}`);
+        t.setAttribute("d", `M0,0 q${side * 6},${drop / 2} 0,${drop}`);
         t.setAttribute("fill", "none"); t.setAttribute("stroke", "#4f7a3d"); t.setAttribute("stroke-width", "1.4");
-        svg.appendChild(t);
-        svg.appendChild(leaf(p.x, p.y + drop * 0.55, 90 + side * 40, 0.6, i + 1));
-        svg.appendChild(leaf(p.x, p.y + drop, 90 - side * 30, 0.7, i + 2));
+        g.appendChild(t);
+        g.appendChild(leaf(0, drop * 0.55, 90 + side * 40, 0.6, i + 1, true));
+        g.appendChild(leaf(0, drop, 90 - side * 30, 0.7, i + 2, true));
+        sway(g, 7, i + 5);
+        svg.appendChild(g);
       }
     }
   });
@@ -739,19 +808,20 @@ $("searchBtn").onclick = async () => {
     const hay = docs[0] ? (docs[0].title + " " + (docs[0].author_name || []).join(" ")).toLowerCase() : "";
     const overlap = words.filter(w => hay.includes(w)).length;
     $("searchNote").textContent = !docs.length
-      ? `No match for "${q}". Check the spelling or try title + author. You can still get picks from your three words.`
+      ? `No match for "${q}". Check the spelling or try title + author. You can still pick a category in Step 2 to get ideas.`
       : (words.length && /^[\u0000-\u024F\s]*$/.test(hay) && overlap / words.length < 0.5 ? `Not sure we found it. Best guess below; tap the right book, or try title + author.` : "Pick the right edition:");
     docs.forEach(b => {
       const el = document.createElement("div");
       el.className = "book pick";
-      el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3><div class="by">${esc((b.author_name||[]).join(", "))} · ${esc(b.first_publish_year||"")}</div>
-        <div>${tasteSubjects(b).map(s => `<span class="chip">${esc(s)}</span>`).join("")}</div></div>`;
-      el.onclick = () => { chosen = b; track("book_selected", { title: b.title }); document.querySelectorAll(".book.pick").forEach(x => x.classList.remove("selected")); el.classList.add("selected"); };
+      el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3><div class="by">${esc(displayAuthor(b))} · ${esc(b.first_publish_year||"")}</div>
+        <div>${genresOf(b.subject).filter(g => g.id !== "translated").slice(0, 3).map(g => `<span class="chip">${esc(g.label)}</span>`).join("")}</div></div>`;
+      el.onclick = () => { chosen = b; pickBook(b); track("book_selected", { title: b.title }); document.querySelectorAll(".book.pick").forEach(x => x.classList.remove("selected")); el.classList.add("selected"); };
       $("searchResults").appendChild(el);
     });
     // Pre-select the first match so Step 2 works even if the user doesn't click
     const first = $("searchResults").querySelector(".book.pick");
-    if (first) { chosen = docs[0]; first.classList.add("selected"); }
+    if (first) { chosen = docs[0]; first.classList.add("selected"); pickBook(docs[0]); }
+    else fillCategories();
   } catch (e) {
     offline = true;
     track("open_library_error", { step: "search", message: String(e) });
@@ -760,148 +830,314 @@ $("searchBtn").onclick = async () => {
   }
 };
 
-// ---------- Step 2 + 3: reflect, then recommend ----------
+// ---------- Step 2: pick a category ----------
+// Categories come from Open Library's "subject" column. Each one says how to spot it
+// in a book's subjects (match) and how to search for it (q). Ordered most specific first.
+const GENRES = [
+  { id: "japanese",   label: "🇯🇵 Japanese fiction",       kind: "fic", match: /japan.*fiction|japanese (fiction|short)|roman japonais|literatura japonesa/i, q: 'subject:"Japan, fiction"' },
+  { id: "korean",     label: "🇰🇷 Korean fiction",         kind: "fic", match: /korea.*fiction|korean (fiction|literature)/i, q: 'subject:"Korea, fiction"' },
+  { id: "magic",      label: "✨ Magic realism",           kind: "fic", match: /magic(al)? realism/i, q: 'subject:"Magic realism"' },
+  { id: "mystery",    label: "🔍 Mystery",                 kind: "fic", match: /mystery|detective/i, q: 'subject:"Detective and mystery stories"' },
+  { id: "thriller",   label: "🔪 Thriller",                kind: "fic", match: /thriller|suspense/i, q: 'subject:"Thrillers"' },
+  { id: "fantasy",    label: "🐉 Fantasy",                 kind: "fic", match: /fantasy/i, q: 'subject:"Fantasy fiction"' },
+  { id: "scifi",      label: "🚀 Science fiction",         kind: "fic", match: /science fiction/i, q: 'subject:"Science fiction"' },
+  { id: "historical", label: "📜 Historical fiction",      kind: "fic", match: /historical fiction|fiction, historical/i, q: 'subject:"Historical fiction"' },
+  { id: "romance",    label: "💕 Romance",                 kind: "fic", match: /romance|love stories/i, q: 'subject:"Love stories"' },
+  { id: "coming",     label: "🌱 Coming of age",           kind: "fic", match: /coming of age|bildungsroman/i, q: 'subject:"Coming of age"' },
+  { id: "short",      label: "📝 Short stories",           kind: "fic", match: /short stories/i, q: 'subject:"Short stories"' },
+  { id: "grief",      label: "💔 Grief & loss",            kind: "fic", match: /grief|bereavement/i, q: 'subject:"Grief" AND subject:"Fiction"' },
+  { id: "brain",      label: "🧠 Brain & neuroscience",    kind: "non", match: /brain|neuro/i, q: 'subject:"Neuroplasticity"' },
+  { id: "mindful",    label: "🧘 Mindfulness",             kind: "non", match: /mindfulness|meditation/i, q: 'subject:"Mindfulness"' },
+  { id: "selfhelp",   label: "🌿 Self-help",               kind: "non", match: /self-help|personal development|self-actualization|conduct of life|success/i, q: 'subject:"Self-help techniques"' },
+  { id: "memoir",     label: "🪞 Memoir",                  kind: "non", match: /memoir|autobiograph/i, q: 'subject:"Biography & Autobiography"' },
+  { id: "nature",     label: "🍃 Nature writing",          kind: "non", match: /^nature$|natural history/i, q: 'subject:"Nature" AND subject:"Essays"' },
+  { id: "psychology", label: "💭 Psychology",              kind: "non", match: /^psychology$|psychology, applied|popular psychology/i, q: 'subject:"Psychology"' },
+  { id: "literary",   label: "📖 Literary fiction",        kind: "fic", match: /fiction, literary|literary fiction|psychological fiction|domestic fiction/i, q: 'subject:"Psychological fiction"' },
+  { id: "translated", label: "🌍 Translated fiction",      kind: "fic", match: null, q: 'subject:"Translations into English" AND subject:"Fiction"' }
+];
+// Big genres that shouldn't sneak in unless your book is one of them
+const STRONG = new Set(["mystery", "thriller", "fantasy", "scifi", "romance"]);
+const SKIP_ALWAYS = /juvenile|picture book|children|manga|comic|graphic novel|cookbook|cooking/i;
+const LATIN = /^[\u0000-ɏ -⁯\s]*$/;
+const genresOf = subjects => GENRES.filter(g => g.match && (subjects || []).some(s => g.match.test(s)));
+// The first author is the real one (the others are often translators). If their name isn't in
+// Latin letters (for example Japanese script), use the most common Latin spelling from Open Library's other names.
+function displayAuthor(d) {
+  const first = (d.author_name || [])[0] || "";
+  if (!first || LATIN.test(first)) return first;
+  const groups = {};
+  (d.author_alternative_name || []).filter(n => /^[A-Za-z\u00C0-\u017F .'-]+$/.test(n) && n !== n.toUpperCase()).forEach(n => {
+    const k = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s.]+/).filter(Boolean).sort().join(" ");
+    (groups[k] = groups[k] || []).push(n);
+  });
+  const best = Object.values(groups).sort((a, b) => b.length - a.length)[0];
+  // Prefer a normal spelling ("Haruki Murakami") over "MURAKAMI Haruki"
+  return best ? (best.find(n => !/\b[A-Z]{2,}\b/.test(n) && !/(^|\s)[a-z]/.test(n)) || best.find(n => !/\b[A-Z]{2,}\b/.test(n)) || best[0]) : first;
+}
+const isFiction = subjects => (subjects || []).some(s => /fiction|novel|stories/i.test(s));
+// "The Brain That Changes Itself" and "Brain That Changes Itself, The" are the same book
+const titleKey = t => (t || "").toLowerCase().split(/[:(\[]/)[0].match(/[a-z0-9]+|[^\x00-\x7f]/g)?.filter(w => !/^(the|a|an)$/.test(w)).sort().join(" ") || "";
+
+let bookGenres = [];   // categories found in the chosen book's subjects
+function fillCategories() {
+  bookGenres = chosen ? genresOf(chosen.subject) : [];
+  const fromBook = bookGenres.filter(g => g.id !== "translated");
+  const rest = GENRES.filter(g => !fromBook.includes(g));
+  $("cat").innerHTML =
+    (fromBook.length ? `<optgroup label="Like your book">${fromBook.map(g => `<option value="${g.id}">${g.label}</option>`).join("")}</optgroup>` : "") +
+    `<optgroup label="${fromBook.length ? "Or try something else" : "All categories"}">${rest.map(g => `<option value="${g.id}">${g.label}</option>`).join("")}</optgroup>`;
+  if (!fromBook.length) $("cat").value = "literary";
+  $("catNote").textContent = !chosen ? "Pick your book in Step 1 and we'll suggest categories that match it."
+    : fromBook.length ? `Your book is tagged ${fromBook.slice(0, 3).map(g => g.label.replace(/^\S+\s/, "")).join(", ")} on Open Library.`
+    : "We couldn't tell this book's genre, so pick the kind of book you want next.";
+}
+fillCategories();
+// When a book has no subjects on Open Library, borrow them from the author's other books
+async function pickBook(b) {
+  fillCategories();
+  if (offline || (b.subject || []).length || !(b.author_key || [])[0]) return;
+  try {
+    const others = await olSearch({ q: "author_key:" + b.author_key[0], limit: 8, sort: "readinglog" });
+    if (chosen !== b) return;                       // the user picked another book meanwhile
+    chosen = { ...b, subject: [...new Set(others.flatMap(d => d.subject || []))].slice(0, 80) };
+    fillCategories();
+  } catch (e) {}
+}
+
+// Open Library often lists a book under its original title (Japanese script, or Cien años de soledad).
+// Look through its editions for the English title; no English edition = skip the book.
+const englishCache = new Map();
+async function englishTitle(doc) {
+  if (!doc.key) return doc.title;
+  if (englishCache.has(doc.key)) return englishCache.get(doc.key);
+  let title = null;
+  try {
+    const res = await fetch(`https://openlibrary.org${doc.key}/editions.json?limit=100&fields=title,languages`);
+    const counts = {};
+    ((await res.json()).entries || []).forEach(e => {
+      if ((e.languages || []).some(l => l.key === "/languages/eng") && LATIN.test(e.title || "")) counts[e.title] = (counts[e.title] || 0) + 1;
+    });
+    title = counts[doc.title] ? doc.title : Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  } catch (e) { title = LATIN.test(doc.title || "") ? doc.title : null; }
+  englishCache.set(doc.key, title);
+  return title;
+}
+
+// More readers and a higher rating = ranked higher
+function quality(b) {
+  const rated = (b.ratings_count || 0) >= 5 ? (b.ratings_average - 3) * 1.5 : 0;
+  return rated + Math.log10((b.readinglog_count || 0) + 1);
+}
+
+// ---------- The AI step ----------
+// Sends the shortlist to our own backend (/api/recommend on Vercel). The backend holds the
+// secret AI key and asks the model to pick the best 6. Returns null if anything goes wrong,
+// so the app falls back to the rule-based order.
+const POOL_SIZE = 20;
+async function askAI(pool, cat) {
+  // Use the English title, and find the reader's own log entry for this book (for their feeling words)
+  const lovedTitle = (chosen.key ? await englishTitle(chosen) : null) || chosen.title;
+  const isLoved = e => e.book && (sameBook(e.book, bookFrom(chosen)) || titleKey(e.book.title) === titleKey(lovedTitle));
+  const entry = loadLog().find(isLoved);
+  const feelings = entry ? entry.adjectives.slice(0, 3) : [];
+  const alsoLoved = loadLog()
+    .filter(e => e.book && (e.rating || 0) >= 8 && !isLoved(e))
+    .slice(0, 5).map(e => ({ title: e.book.title, author: e.book.author }));
+  const body = {
+    loved: { title: lovedTitle, author: displayAuthor(chosen) },
+    category: cat.label.replace(/^\S+\s/, ""),
+    feelings, alsoLoved,
+    candidates: pool.map(({ b, group }) => ({
+      title: b.title, author: (b.author_name || [])[0] || "", year: b.first_publish_year || 0,
+      subjects: (b.subject || []).filter(s => !GENERIC.test(s)).slice(0, 6),
+      readers: b.readinglog_count || 0,
+      rating: (b.ratings_count || 0) >= 5 ? b.ratings_average : 0,
+      group
+    }))
+  };
+  const timer = new AbortController();
+  const stop = setTimeout(() => timer.abort(), 30000);
+  try {
+    const r = await fetch("/api/recommend", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body), signal: timer.signal
+    });
+    if (!r.ok) { track("ai_failed", { status: r.status }); return null; }
+    const data = await r.json();
+    const picks = (data.picks || []).filter(p => pool[p.index]);
+    if (picks.length < 3) { track("ai_failed", { status: "too_few_picks" }); return null; }
+    return { ...data, picks, usedFeelings: feelings.length > 0, lovedTitle };
+  } catch (e) {
+    track("ai_failed", { status: e.name === "AbortError" ? "timeout" : "network" });
+    return null;
+  } finally { clearTimeout(stop); }
+}
+
+// ---------- Step 3: recommend ----------
+// Order: 1) more by the same author  2) other authors in the same genre
+//        3) books in the category you picked. Inside each group: most-read and best-rated first.
 $("recBtn").onclick = async () => {
   if (!chosen) {
     const q = $("q").value.trim();
     if (!q) { alertBox("Add a book in Step 1 first."); return; }
     chosen = { title: q, author_name: [], subject: [] };
   }
-  // Show right away that something is happening (and block double clicks)
   $("recBtn").disabled = true;
   $("step3").classList.remove("hidden");
   $("recs").innerHTML = "";
-  $("recNote").textContent = "Looking past the bestseller lists…";
-  // Build 4: some books have no subjects on Open Library; borrow them from the author's other books
-  if (!offline && !(chosen.subject || []).length && (chosen.author_name || [])[0]) {
-    try {
-      const others = await olSearch({ author: chosen.author_name[0], limit: 6 });
-      chosen = { ...chosen, subject: [...new Set(others.flatMap(d => d.subject || []))].slice(0, 80) };
-    } catch (e) {}
-  }
-  const typedWords = ["a1","a2","a3"].map(id => $(id).value.trim()).filter(Boolean);
-  const moods = typedWords.map(moodFor);
-  const adjectives = moods.map((m, i) => m ? m.word : cleanWord(typedWords[i])).filter(Boolean);
-  const unknownWords = typedWords.filter((w, i) => !moods[i]);
-  const fixedWords = moods.filter(m => m && m.typed);
-  const moodSubjects = moods.filter(Boolean).map(m => m.subject);
-  const nonfiction = (chosen.subject || []).some(s => NONFICTION_BOOK.test(s)) && !(chosen.subject || []).some(s => /fiction/i.test(s));
-  const bookSubjects = tasteSubjects(chosen);
-  const wanted = [...new Set([...moodSubjects, ...bookSubjects])].slice(0, 5);
-  track("reflection_submitted", {
-    book: chosen.title,
-    adjectives: adjectives,
-    has_story: !!$("story").value.trim(),
-    has_change: !!$("change").value.trim(),
-    subjects_used: wanted
-  });
+  $("recNote").textContent = "Finding your next books…";
   const startedAt = performance.now();
 
-  // Review card
-  $("reviewCard").innerHTML = `<h3 style="margin:0">${esc(chosen.title)}</h3>
-    <div class="by">${esc((chosen.author_name||[]).join(", "))}</div>
-    <div>${adjectives.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>
-    ${$("story").value.trim() ? `<p><em>"${esc($("story").value.trim())}"</em></p>` : ""}
-    ${$("change").value.trim() ? `<p>${esc($("change").value.trim())}</p>` : ""}`;
-  $("step3").classList.remove("hidden");
-  $("recs").innerHTML = "";
-  $("recNote").textContent = "Looking past the bestseller lists…";
-  $("recBtn").disabled = true;
+  // Some books have no subjects on Open Library; borrow them from the author's other books
+  const author = displayAuthor(chosen);
+  const authorKey = (chosen.author_key || [])[0] || "";
+  const sameAuthor = d => authorKey ? (d.author_key || [])[0] === authorKey : displayAuthor(d) === author;
+  const cat = GENRES.find(g => g.id === $("cat").value) || GENRES.find(g => g.id === "literary");
+  const kind = bookGenres.some(g => g.kind === "non") && !isFiction(chosen.subject) ? "non" : "fic";
+  const mine = bookGenres.filter(g => g.kind === kind && g.id !== "translated");
+  const myIds = new Set(mine.map(g => g.id));
+  const mySubjects = new Set((chosen.subject || []).map(s => s.toLowerCase()).filter(s => !GENERIC.test(s)));
+  const bookIsKids = (chosen.subject || []).some(s => SKIP_ALWAYS.test(s));
+  track("recommendations_requested", { book: chosen.title, category: cat.id, book_genres: mine.map(g => g.id) });
 
-  let pool = [];
-  if (!offline && wanted.length) {
-    try {
-      const batches = await Promise.all(wanted.map(s => olSearch({ subject: s, limit: 100, sort: "rating" }).catch(() => [])));
-      pool = batches.flat();
-    } catch (e) { offline = true; }
-    if (!pool.length) offline = true;
-  }
-  if (offline || !wanted.length) pool = SAMPLE;
+  const seen = new Set([titleKey(chosen.title)]);
+  const usedAuthors = new Set();
+  const picks = [];
+  const search = q => olSearch({ q, limit: 80, sort: "readinglog", lang: "en" }).catch(() => []);
 
-  const seen = new Set();
-  const myAuthors = new Set((chosen.author_name || []).map(a => a.toLowerCase()));
-  const scored = [];
-  for (const b of pool) {
-    const id = (b.title || "").toLowerCase();
-    if (!b.title || seen.has(id) || id === (chosen.title || "").toLowerCase()) continue;
-    if ((b.author_name || []).some(a => myAuthors.has(a.toLowerCase()))) continue;
-    if ((b.readinglog_count || 0) > POPULAR_LIMIT) continue;           // too famous = not hidden
-    const rawSubj = b.subject || [];
-    if (rawSubj.some(s => BESTSELLER.test(s))) continue;                // was on a bestseller list
-    if (!b.sample) {
-      if (!readableTitle(b)) continue;                                  // title an English reader can't read
-      if ((b.readinglog_count || 0) < MIN_READERS) continue;            // no evidence anyone read it
-      if (nonfiction) {
-        if (!rawSubj.some(s => NONFICTION_OK.test(s)) || rawSubj.some(s => /fiction|juvenile|fantasy|romance/i.test(s))) continue;
-      } else if (!rawSubj.some(s => LITERARY.test(s)) || rawSubj.some(s => NOT_LITERARY.test(s))) continue;
+  // Score and pick up to n books from a list of search results
+  async function take(docs, group, n, opts) {
+    const ranked = [];
+    for (const d of docs) {
+      const subj = d.subject || [];
+      const a = displayAuthor(d);
+      if (!d.title || seen.has(titleKey(d.title))) continue;
+      if (d.language && !d.language.includes("eng")) continue;               // no English edition at all
+      if ((d.readinglog_count || 0) < (opts.sameAuthor ? 3 : 10)) continue;    // almost nobody has read it
+      if (!bookIsKids && subj.some(s => SKIP_ALWAYS.test(s))) continue;
+      if (opts.sameAuthor ? !sameAuthor(d) : (sameAuthor(d) || usedAuthors.has(a))) continue;
+      if (opts.kind === "fic" && !isFiction(subj)) continue;
+      if (opts.kind === "non" && isFiction(subj)) continue;
+      const theirs = genresOf(subj);
+      const shared = theirs.filter(g => myIds.has(g.id)).length;
+      const sharedTags = subj.filter(s => mySubjects.has(s.toLowerCase())).length;
+      const offGenre = theirs.some(g => STRONG.has(g.id) && !myIds.has(g.id) && g.id !== cat.id) ? 3 : 0;
+      ranked.push({ d, a, score: shared * 2 + Math.min(sharedTags, 4) * 0.5 + quality(d) - offGenre });
     }
-    seen.add(id);
-    const subj = rawSubj.map(s => s.toLowerCase());
-    const matches = wanted.filter(w => subj.some(s => s.includes(w.toLowerCase())));
-    if (!matches.length) continue;
-    const rating = b.ratings_count >= 3 ? b.ratings_average : 0;
-    // Your own words count more than the book's tags
-    const moodMatches = matches.filter(m => moodSubjects.includes(m)).length;
-    scored.push({ b, matches, score: moodMatches * 3 + (matches.length - moodMatches) * 2 + (rating ? rating - 3 : 0) });
+    ranked.sort((x, y) => y.score - x.score);
+    await Promise.all(ranked.slice(0, n + 4).map(r => englishTitle(r.d)));   // look titles up in parallel
+    let added = 0;
+    for (const r of ranked) {
+      if (added >= n) break;
+      if (!opts.sameAuthor && usedAuthors.has(r.a)) continue;
+      const title = await englishTitle(r.d);
+      if (!title || seen.has(titleKey(title))) continue;
+      seen.add(titleKey(title)); seen.add(titleKey(r.d.title));
+      if (!opts.sameAuthor) usedAuthors.add(r.a);
+      picks.push({ b: { ...r.d, title, author_name: [opts.sameAuthor ? author : r.a] }, group });
+      added++;
+    }
   }
-  scored.sort((x, y) => y.score - x.score);
-  const top = scored.slice(0, 5);
 
-  top.forEach(({ b, matches }, i) => {
-    const moodHits = adjectives.filter(a => matches.includes(MOOD_TO_SUBJECT[a.toLowerCase()]));
+  if (!offline) {
+    try {
+      const [byAuthor, sameGenre, inCategory] = await Promise.all([
+        authorKey ? search("author_key:" + authorKey) : author ? olSearch({ author, limit: 40, sort: "readinglog", lang: "en" }).catch(() => []) : [],
+        mine.length ? search(mine.slice(0, 2).map(g => g.q).join(" AND ")) : [],
+        // Mix the category with your book's own genre so "Fantasy" doesn't just mean Harry Potter
+        (() => { const other = mine.find(g => g.id !== cat.id && g.kind === cat.kind); return search(cat.q + (other ? " AND " + other.q : "")); })()
+      ]);
+      const genreDocs = sameGenre.length >= 10 || !mine.length ? sameGenre : [...sameGenre, ...await search(mine[0].q)];
+      const catDocs = inCategory.length >= 10 ? inCategory : [...inCategory, ...await search(cat.q)];
+      // Build a shortlist of up to 20 books; the AI picks the best 6 from it
+      await take(byAuthor, author ? "More by " + author : "", 4, { sameAuthor: true });
+      if (mine.length) await take(genreDocs, `Other ${mine[0].label.replace(/^\S+\s/, "")} authors`, 6, { kind });
+      await take(catDocs, `More ${cat.label.replace(/^\S+\s/, "")}`, POOL_SIZE - picks.length, { kind: cat.kind });
+    } catch (e) { offline = true; }
+  }
+  if (offline || !picks.length && !navigator.onLine) {
+    offline = true;
+    SAMPLE.filter(b => !seen.has(titleKey(b.title))).slice(0, 6).forEach(b => picks.push({ b, group: "From the offline sample shelf" }));
+  }
+
+  // Ask the AI to choose. If it fails, use the rule order (2 same author, 2 same genre, then category).
+  const pool = picks.slice();
+  picks.length = 0;
+  let ai = null;
+  if (!offline && pool.length >= 3) {
+    $("recNote").textContent = `Found ${pool.length} matches. Asking the AI to pick the best ones for you…`;
+    ai = await askAI(pool, cat);
+  }
+  if (ai) {
+    ai.picks.forEach(p => picks.push({ ...pool[p.index], why: p.why }));
+  } else {
+    const groups = [...new Set(pool.map(p => p.group))];
+    const authorPart = pool.filter(p => p.group.startsWith("More by ")).slice(0, 2);
+    const genrePart = pool.filter(p => p.group.startsWith("Other ")).slice(0, 2);
+    const rest = pool.filter(p => !p.group.startsWith("More by ") && !p.group.startsWith("Other "));
+    const ruleOrder = [...authorPart, ...genrePart, ...rest, ...pool];
+    ruleOrder.forEach(p => { if (picks.length < 6 && !picks.includes(p)) picks.push(p); });
+    const order = new Map(groups.map((g, i) => [g, i]));
+    picks.sort((x, y) => order.get(x.group) - order.get(y.group));
+  }
+
+  let lastGroup = null;
+  picks.forEach(({ b, group, why }, i) => {
+    if (ai) group = i === 0 ? "Picked for you by AI" : lastGroup;
+    if (group !== lastGroup) {
+      lastGroup = group;
+      const h = document.createElement("div");
+      h.className = "rec-group";
+      h.textContent = group;
+      $("recs").appendChild(h);
+    }
+    const readers = b.readinglog_count || 0;
+    const rating = (b.ratings_count || 0) >= 5 ? `${b.ratings_average.toFixed(1)}★ from ${b.ratings_count} ratings · ` : "";
     const el = document.createElement("div");
     el.className = "book";
     el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3>
-      <div class="by">${esc((b.author_name||[]).slice(0,2).join(", "))}${b.first_publish_year ? " · " + b.first_publish_year : ""}</div>
-      <div class="why"><strong>Why you:</strong> ${moodHits.length ? `you called your book <em>${moodHits.map(esc).join(", ")}</em>; ` : ""}shares ${matches.map(m => `<span class="chip">${esc(m)}</span>`).join("")}</div>
-      <div class="note">${b.sample ? "From the offline sample shelf" : `Only ${b.readinglog_count || 0} reader${(b.readinglog_count || 0) === 1 ? "" : "s"} logged it on Open Library · never on the NYT list`}</div>
+      <div class="by">${esc((b.author_name || []).join(", "))}${b.first_publish_year ? " · " + b.first_publish_year : ""}</div>
+      ${why ? `<p class="ai-why">${esc(why)}</p>` : ""}
+      <div class="why">${genresOf(b.subject).filter(g => g.id === cat.id || myIds.has(g.id)).slice(0, 3).map(g => `<span class="chip">${esc(g.label)}</span>`).join("")}</div>
+      <div class="note">${b.sample ? "From the offline sample shelf" : `${rating}${readers.toLocaleString("en-US")} readers on Open Library`}</div>
       <div class="votes">Good pick for you?
         <button class="vote" data-rating="love" title="Love it" aria-label="Love it">❤️</button>
         <button class="vote" data-rating="maybe" title="Maybe" aria-label="Maybe">😐</button>
         <button class="vote" data-rating="no" title="Not for me" aria-label="Not for me">👎</button>
         <span class="vote-msg"></span></div>
       <button class="secondary small want-btn">+ Want to read</button></div>`;
-    // Save a recommendation straight into My Log as "To read"
     const wantBtn = el.querySelector(".want-btn");
     if (findEntryByBook(bookFrom(b))) { wantBtn.textContent = "✓ In My Log"; wantBtn.disabled = true; }
     wantBtn.onclick = () => {
       saveEntry({ ...blankEntry(), book: bookFrom(b), status: "want" }, "recommendation");
       wantBtn.textContent = "✓ In My Log"; wantBtn.disabled = true;
     };
-    // Love / maybe / no: tells us whether the recommendation actually fits this reader
     el.querySelectorAll("button.vote").forEach(btn => {
       btn.onclick = () => {
-        if (btn.classList.contains("on")) return;                 // same vote twice = no new event
+        if (btn.classList.contains("on")) return;
         el.querySelectorAll("button.vote").forEach(x => x.classList.remove("on"));
         btn.classList.add("on");
-        const rating = btn.dataset.rating;
-        el.querySelector(".vote-msg").textContent = { love: "Thanks! Glad it fits.", maybe: "Got it, maybe.", no: "Thanks, noted." }[rating];
-        track("recommendation_rated", {
-          rating,                                                  // "love", "maybe" or "no"
-          title: b.title,
-          author: (b.author_name || [])[0] || "",
-          position: i + 1,                                         // 1 = top pick
-          source_book: chosen.title,
-          offline_mode: offline
-        });
+        const r = btn.dataset.rating;
+        el.querySelector(".vote-msg").textContent = { love: "Thanks! Glad it fits.", maybe: "Got it, maybe.", no: "Thanks, noted." }[r];
+        track("recommendation_rated", { rating: r, title: b.title, author: (b.author_name || [])[0] || "", position: i + 1, group, category: cat.id, source_book: chosen.title, offline_mode: offline, ai_used: !!ai });
       };
     });
     $("recs").appendChild(el);
   });
   track("recommendations_shown", {
-    count: top.length,
-    offline_mode: offline,
+    count: picks.length, offline_mode: offline, category: cat.id,
+    pool_size: pool.length, ai_used: !!ai, ai_model: ai ? ai.model : "", ai_tokens: ai ? ai.tokens : 0,
+    ai_cost_usd: ai ? ai.cost : 0, ai_seconds: ai ? Math.round(ai.ms / 100) / 10 : 0,
+    same_author: picks.filter(p => p.group.startsWith("More by")).length,
     seconds: Math.round((performance.now() - startedAt) / 100) / 10,
-    titles: top.map(t => t.b.title)
+    titles: picks.map(p => p.b.title)
   });
-  // Say honestly what we understood from the input
-  const understood = [];
-  if (fixedWords.length) understood.push("Read " + fixedWords.map(m => `"${m.typed}" as ${m.word}`).join(", ") + ".");
-  if (unknownWords.length) understood.push(`Didn't recognize: ${unknownWords.join(", ")} (try words like quiet, nostalgic, healing, hopeful).`);
-  if (nonfiction) understood.push("Your book is nonfiction, so these picks are nonfiction too.");
-  $("recNote").textContent = (top.length
-    ? (offline ? "Offline mode: recommendations come from a small hand-picked sample shelf." : "Data: Open Library (free, no API key). Filtered out: NYT bestsellers, books logged by more than " + POPULAR_LIMIT + " readers, books almost nobody has read, and titles not in English.")
-    : "No hidden gems matched yet. Try a real book title plus words like quiet, nostalgic, healing.") + (understood.length ? " " + understood.join(" ") : "");
+  $("recNote").textContent = picks.length
+    ? (offline ? "Offline mode: these come from a small hand-picked sample shelf."
+      : ai ? `The AI read ${pool.length} matches from Open Library and picked these for you${ai.usedFeelings ? `, using the words you wrote about ${ai.lovedTitle}` : ""}.`
+      : "Data: Open Library. Ranked by how many readers logged each book and how they rated it. (AI picks are not available right now.)")
+    : "No matches yet. Try a different category, or search your book with title + author.";
+  $("saveToLogBtn").textContent = findEntryByBook(bookFrom(chosen)) ? "Open in My Log" : "+ Add to My Log";
   $("recBtn").disabled = false;
 };
 
@@ -999,7 +1235,7 @@ function storeLog(list) {
 }
 // Keep only the book details we need from an Open Library result
 function bookFrom(b) {
-  return { key: b.key || "", title: b.title || "", author: (b.author_name || [])[0] || "", year: b.first_publish_year || "", cover_i: b.cover_i || null };
+  return { key: b.key || "", title: b.title || "", author: displayAuthor(b), year: b.first_publish_year || "", cover_i: b.cover_i || null };
 }
 function blankEntry() {
   return { id: "", book: null, status: "finished", dateFinished: "", rating: null, adjectives: [], moment: "", change: "", labels: [], quotes: [] };
@@ -1077,6 +1313,7 @@ function showView(name) {
   Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
   if (name === "log") { renderProfile(); renderLog(); }
   if (name === "explore") renderExplore();
+  if (name === "club") renderClubs();
   $("content").scrollTop = 0;
   track("tab_opened", { tab: name });
 }
@@ -1369,9 +1606,14 @@ function openEditor(entry, source) {
   $("eChange").value = e.change;
   if (!editing.quotes.length) editing.quotes.push(blankQuote());
   renderQuoteBoxes($("eQuotes"), editing.quotes, editing.newPhotos);
+  syncReflect();
   openSheet("entryDialog");
 }
-$("addEntryBtn").onclick = () => openEditor({ status: logTab }, "log_add");
+// The reflection (three words, a moment, what it changed) belongs to books you finished
+function syncReflect() { $("eReflect").classList.toggle("hidden", $("eStatus").value !== "finished"); }
+$("eStatus").addEventListener("change", syncReflect);
+$("addEntryBtn").onclick = () => openEditor({ status: logTab }, "tabbar_add");
+$("addBookBtn").onclick = () => openEditor({ status: logTab }, "shelf_add");
 $("eCancel").onclick = () => closeSheet("entryDialog");
 $("eAddQuote").onclick = () => { editing.quotes.push(blankQuote()); renderQuoteBoxes($("eQuotes"), editing.quotes, editing.newPhotos); };
 $("entryDialog").addEventListener("close", () => { if (editing && !editing.saved) cleanupPhotos(editing.newPhotos, []); });
@@ -1413,6 +1655,7 @@ $("eSave").onclick = () => {
     dateFinished: $("eDate").value,
     rating: editing.rating,
     labels: editing.labels,
+    // Only finished books keep a reflection (an old one is kept if you move a book back)
     adjectives: ["eA1", "eA2", "eA3"].map(id => $(id).value.trim()).filter(Boolean),
     moment: $("eStory").value.trim(),
     change: $("eChange").value.trim(),
@@ -1484,12 +1727,7 @@ $("saveToLogBtn").onclick = () => {
   if (!chosen) return;
   const book = bookFrom(chosen);
   const existing = findEntryByBook(book);
-  openEditor({
-    ...(existing || {}), book, status: existing ? existing.status : "finished",
-    adjectives: ["a1", "a2", "a3"].map(id => $(id).value.trim()).filter(Boolean),
-    moment: $("story").value.trim(),
-    change: $("change").value.trim()
-  }, "discover_reflection");
+  openEditor(existing || { book, status: "finished" }, "discover_reflection");
 };
 
 // =====================================================================
@@ -1804,6 +2042,118 @@ function postComment() {
 $("commentPost").onclick = postComment;
 $("commentText").addEventListener("keydown", ev => { if (ev.key === "Enter") postComment(); });
 $("commentClose").onclick = () => closeSheet("commentsDialog");
+
+// =====================================================================
+// BOOK CLUB: small reading groups (demo data, saved in this browser)
+//   open clubs = join right away; private clubs = request, the host approves
+// =====================================================================
+const CLUB_KEY = "hiddenShelf.clubs.v1";
+const CLUBS = [
+  { id: "quiet", name: "Quiet Translated Lit", emoji: "🍵", privacy: "open", book: "housekeeper", chapter: 4, chapters: 11, members: ["aiko", "noor", "lena", "sam"], count: 24,
+    next: "Sun, Dec 7 · 7:00 pm · online", about: "One translated novel a month. Slow, gentle discussion, no spoilers past the week's chapters.",
+    posts: [["aiko", "Chapter 3: the note pinned to his sleeve that says his memory lasts 80 minutes. I had to put the book down.", "2h"],
+            ["noor", "I love that math is how they say \"I care about you\" to each other.", "5h"],
+            ["lena", "Reminder: this week is chapters 4–6!", "1d"]] },
+  { id: "brain", name: "Brain & Self-Growth", emoji: "🧠", privacy: "open", book: "bodyscore", chapter: 7, chapters: 20, members: ["theo", "mateo", "noor"], count: 41,
+    next: "Wed, Dec 3 · 8:30 pm · online", about: "Science-backed books about the mind, habits and healing. We try one idea from each chapter in real life.",
+    posts: [["theo", "Part 2 on how the body stores stress is heavy but so useful. Take breaks!", "3h"],
+            ["mateo", "Tried the breathing exercise from chapter 6 before a meeting. It worked?!", "1d"]] },
+  { id: "sunday", name: "Sunday Slow Readers", emoji: "☕", privacy: "open", book: "smallthings", chapter: 1, chapters: 7, members: ["sam", "jules"], count: 18,
+    next: "Sun, Dec 7 · 10:00 am · Brooklyn café", about: "Short, quiet books read over coffee. One book every two weeks.", posts: [["sam", "Starting Small Things Like These this week. It's only 120 pages!", "6h"]] },
+  { id: "japan", name: "Japanese Fiction Circle", emoji: "🌸", privacy: "request", book: "memory", chapter: 9, chapters: 28, members: ["aiko", "lena"], count: 12,
+    next: "Fri, Dec 5 · 7:00 pm · online", about: "A small group (max 15) reading Japanese novels in translation. The host approves new members.", posts: [] },
+  { id: "memoir", name: "Memoir Mondays", emoji: "🪞", privacy: "request", book: "hmart", chapter: 3, chapters: 19, members: ["noor"], count: 9,
+    next: "Mon, Dec 8 · 8:00 pm · online", about: "Real lives, honest talk. We share one memory each week that the book brought back.", posts: [] },
+  { id: "surreal", name: "Strange & Surreal", emoji: "🌀", privacy: "open", book: "piranesi", chapter: 2, chapters: 7, members: ["theo", "jules", "mateo"], count: 33,
+    next: "Thu, Dec 4 · 9:00 pm · online", about: "Labyrinths, dreams and books that don't follow the rules.", posts: [] }
+];
+const loadClubs = () => ({ joined: ["quiet", "brain"], requested: [], posts: {}, ...loadJSON(CLUB_KEY, {}) });
+const storeClubs = s => { try { localStorage.setItem(CLUB_KEY, JSON.stringify(s)); } catch (e) {} };
+const clubFaces = c => `<div class="club-faces">${c.members.slice(0, 4).map(miniAvatar).join("")}<span>${c.count} members</span></div>`;
+const clubCover = c => `<div class="cover" style="background-image:url(${coverUrl(BOOKS[c.book].cover_i)})"></div>`;
+
+function renderClubs() {
+  const s = loadClubs();
+  const mine = CLUBS.filter(c => s.joined.includes(c.id));
+  const others = CLUBS.filter(c => !s.joined.includes(c.id));
+  $("myClubs").innerHTML = mine.length ? mine.map(c => `<div class="club" data-club="${c.id}">${clubCover(c)}
+      <div class="club-info"><div class="club-name">${c.emoji} ${esc(c.name)}</div>
+        <div class="club-reading">Reading <b>${esc(BOOKS[c.book].title)}</b> · chapter ${c.chapter} of ${c.chapters}</div>
+        <div class="club-progress"><i style="width:${Math.round(c.chapter / c.chapters * 100)}%"></i></div>
+        <div class="club-meta">Next meet: ${esc(c.next)}</div>${clubFaces(c)}</div></div>`).join("")
+    : `<p class="note">You haven't joined a club yet. Find one below.</p>`;
+  $("findClubs").innerHTML = others.map(c => {
+    const pending = s.requested.includes(c.id);
+    const action = c.privacy === "open"
+      ? `<button class="small" data-join="${c.id}">Join</button>`
+      : pending ? `<span class="pending">⏳ Request sent</span><button class="secondary small" data-cancel="${c.id}">Cancel</button>`
+      : `<button class="secondary small" data-request="${c.id}">Request to join</button>`;
+    return `<div class="club find">${clubCover(c)}
+      <div class="club-info"><div class="club-name">${c.emoji} ${esc(c.name)}<span class="club-badge ${c.privacy === "open" ? "" : "private"}">${c.privacy === "open" ? "Open" : "🔒 Private"}</span></div>
+        <div class="club-meta">${esc(c.about)}</div>
+        <div class="club-reading">Now reading <b>${esc(BOOKS[c.book].title)}</b></div>${clubFaces(c)}
+        <div class="club-actions">${action}</div></div></div>`;
+  }).join("");
+  $("myClubs").querySelectorAll("[data-club]").forEach(el => el.onclick = () => openClub(el.dataset.club));
+  $("findClubs").querySelectorAll("[data-join]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.joined = [...st.joined, b.dataset.join]; storeClubs(st);
+    track("club_joined", { club: b.dataset.join });
+    renderClubs(); openClub(b.dataset.join);
+  });
+  $("findClubs").querySelectorAll("[data-request]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.requested = [...st.requested, b.dataset.request]; storeClubs(st);
+    track("club_join_requested", { club: b.dataset.request });
+    renderClubs();
+  });
+  $("findClubs").querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.requested = st.requested.filter(x => x !== b.dataset.cancel); storeClubs(st);
+    renderClubs();
+  });
+}
+
+let openClubId = null;
+function renderClubSheet() {
+  const c = CLUBS.find(x => x.id === openClubId);
+  const book = BOOKS[c.book];
+  const posts = [...(loadClubs().posts[c.id] || []).slice().reverse().map(p => [p.who, p.text, p.when]), ...c.posts];
+  $("clubBody").innerHTML = `<h2>${c.emoji} ${esc(c.name)}</h2>
+    <div class="club-detail-top">${clubCover(c)}<div>
+      <div class="club-meta">Now reading</div><div class="club-name">${esc(book.title)}</div>
+      <div class="club-meta">${esc(book.author)}</div>
+      <div class="club-reading">Chapter ${c.chapter} of ${c.chapters}</div>
+      <div class="club-progress"><i style="width:${Math.round(c.chapter / c.chapters * 100)}%"></i></div></div></div>
+    <div class="club-next">📅 Next meet: ${esc(c.next)}</div>
+    <p class="club-meta">${esc(c.about)}</p>${clubFaces(c)}
+    <h2 style="margin-top:16px">Discussion</h2>
+    ${posts.length ? posts.map(([who, text, when]) => `<div class="comment">${miniAvatar(who)}<div><b>${esc(nameOf(who))}</b>${esc(text)}<span class="when">${esc(when)}</span></div></div>`).join("")
+      : `<p class="note">No posts yet. Say hi to the club!</p>`}`;
+}
+function openClub(id) {
+  openClubId = id;
+  $("clubInput").value = "";
+  renderClubSheet();
+  track("club_opened", { club: id });
+  openSheet("clubDialog");
+}
+function postToClub() {
+  const text = $("clubInput").value.trim();
+  if (!text || !openClubId) return;
+  const s = loadClubs();
+  s.posts[openClubId] = [...(s.posts[openClubId] || []), { who: "you", text, when: "now" }];
+  storeClubs(s);
+  track("club_post_added", { club: openClubId, length: text.length });
+  $("clubInput").value = "";
+  renderClubSheet();
+}
+$("clubSend").onclick = postToClub;
+$("clubInput").addEventListener("keydown", ev => { if (ev.key === "Enter") postToClub(); });
+$("clubClose").onclick = () => closeSheet("clubDialog");
+$("clubLeave").onclick = () => {
+  const s = loadClubs(); s.joined = s.joined.filter(x => x !== openClubId); storeClubs(s);
+  track("club_left", { club: openClubId });
+  closeSheet("clubDialog");
+  renderClubs();
+};
 
 seedDemoData();
 renderExplore();

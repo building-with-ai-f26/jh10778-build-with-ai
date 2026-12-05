@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "docs",
+  "functions": {
+    "api/recommend.js": { "maxDuration": 30 }
+  }
+}
