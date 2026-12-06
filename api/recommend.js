@@ -31,6 +31,16 @@ const AGES = {
   modern: () => "first published between 1950 and 2015",
   classic: () => "classics, first published before 1950"
 };
+// The years each "When was it published?" choice allows: [from, to]
+const AGE_YEARS = {
+  new: y => [y - 3, y],
+  recent: y => [y - 10, y],
+  modern: () => [1950, 2015],
+  classic: () => [0, 1949]
+};
+// Categories that are always true stories, and ones that are always made up
+const NONFICTION = new Set(["memoir", "history", "psychology", "self-growth", "philosophy", "business"]);
+const FICTION = new Set(["literary fiction", "mystery", "thriller", "fantasy", "sci-fi", "romance"]);
 const hits = new Map(); // visitor -> list of request times (resets when Vercel restarts the function)
 
 function str(v, max) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : ""; }
@@ -98,18 +108,20 @@ function buildPrompt(x, year) {
     "- The category is a hard rule: every book must truly belong to it (for example Memoir = true stories from the author's own life, not novels; Translated lit = first written in another language).",
     "- Their own words are the most specific part of the request: follow them closely. Then match the mood, themes, length and dates. Use their taste only to choose between good matches.",
     "- If a book does not fit the request, leave it out. Never suggest a book and then say it does not fit.",
+    "- It is fine to return fewer books if only a few truly fit. Only include books you are sure about.",
+    "- For each book, say whether it is fiction (a novel or made-up stories) or not (memoir, essays, history, self-help...).",
     "- Mix well-known books with less famous gems. At most 2 books by the same author.",
     "- No children's books unless they ask for them.",
     "- For each book write one sentence (max 25 words) in plain English, speaking to the reader as \"you\", saying why it fits what they asked for.",
     x.labels.length ? `- Give each book 1 to 3 labels, copied exactly from this list: ${x.labels.join(" | ")}` : null,
     "",
-    'Reply with JSON only, no other text: {"picks":[{"title":"...","author":"...","year":2019,"pages":240,"why":"...","labels":["..."]}]}'
+    'Reply with JSON only, no other text: {"picks":[{"title":"...","author":"...","year":2019,"pages":240,"fiction":true,"why":"...","labels":["..."]}]}'
   ].filter(line => line !== null).join("\n");
 }
 
 // Pull the books out of the model's reply. Keep only complete, new, unique books,
 // and only labels from the reader's own list.
-function parsePicks(text, x) {
+function parsePicks(text, x, year) {
   let raw = [];
   const start = text.indexOf("{"), end = text.lastIndexOf("}");
   if (start >= 0 && end > start) {
@@ -123,10 +135,18 @@ function parsePicks(text, x) {
     .map(m => { try { return JSON.parse(m[0]); } catch (e) { return null; } }).filter(Boolean);
   const labels = new Map(x.labels.map(l => [labelName(l), l]));
   const seen = new Set(x.exclude.map(bookKey));
+  // The server checks the hard rules itself instead of trusting the AI
+  const cat = labelName(x.category || "");
+  const wantFiction = FICTION.has(cat) ? true : NONFICTION.has(cat) ? false : null;
+  const years = x.age && AGE_YEARS[x.age] ? AGE_YEARS[x.age](year || new Date().getFullYear()) : null;
   const out = [];
   for (const p of raw) {
     const title = str(p && p.title, 150), why = str(p && p.why, 220), key = bookKey(title);
     if (!title || !why || !key || seen.has(key)) continue;
+    if (wantFiction !== null && typeof p.fiction === "boolean" && p.fiction !== wantFiction) continue;   // e.g. a novel when you asked for Memoir
+    const y = int(p.year);
+    if (years && y && (y < years[0] || y > years[1])) continue;                                         // wrong publication date
+    if (/left out|replacement|does ?n[o']t fit|not a fit|isn'?t a fit/i.test(why)) continue;             // the AI explaining a miss
     seen.add(key);
     out.push({
       title, why,
@@ -197,7 +217,7 @@ module.exports = async function handler(req, res) {
     let text = (choice.message && choice.message.content) || "";
     if (Array.isArray(text)) text = text.map(part => (part && part.text) || "").join("");   // some models send parts
     text = String(text);
-    const picks = parsePicks(text, input);
+    const picks = parsePicks(text, input, new Date().getFullYear());
     const usage = data.usage || {};
     const ms = Date.now() - started;
     const thinking = (usage.completion_tokens_details && usage.completion_tokens_details.reasoning_tokens) || 0;
