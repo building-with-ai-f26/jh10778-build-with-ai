@@ -384,10 +384,10 @@
   .xcard.add-card .plus { font-size: 30px; line-height: 1; color: var(--accent); }
   .xcard.add-card:hover { background: var(--tile); }
   #logShelves { margin-top: 4px; }
-  .detail-photo { position: relative; margin: -4px 0 14px; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--line); }
+  .detail-photo { position: relative; margin: -4px auto 14px; width: min(100%, 300px); border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 5; background: var(--line); }
   .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .photo-pick { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; }
-  .photo-pick img { height: 64px; border-radius: 8px; }
+  .photo-pick img { height: 80px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
   #entryDialog label.photo-btn { display: inline-flex; margin: 0; font: 500 13.5px var(--body); }
   .xcard { display:flex; flex-direction: column; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(90,60,30,.08); }
   .xcard:active { transform: scale(.98); }
@@ -651,14 +651,17 @@
     <span class="note" id="ePhotoMsg" style="margin:0"></span>
   </div>
 
-  <div class="row2">
+  <div>
     <div><label>Status</label>
       <select id="eStatus">
         <option value="finished">Finished</option>
         <option value="reading">Reading</option>
         <option value="want">To read</option>
       </select></div>
-    <div id="eDateBox"><label>Date finished</label><input id="eDate" type="date" /></div>
+  </div>
+  <div class="row2" id="eDatesRow">
+    <div id="eStartBox"><label>Date started <span class="opt">(optional)</span></label><input id="eStart" type="date" /></div>
+    <div id="eDateBox"><label>Date finished <span class="opt">(optional)</span></label><input id="eDate" type="date" /></div>
   </div>
 
   <div id="eRatingBox">
@@ -1397,7 +1400,7 @@ function bookFrom(b) {
   return { key: b.key || "", title: b.title || "", author: displayAuthor(b), year: b.first_publish_year || "", cover_i: b.cover_i || null };
 }
 function blankEntry() {
-  return { id: "", book: null, status: "finished", dateFinished: "", rating: null, adjectives: [], moment: "", change: "", labels: [], quotes: [], photoId: "", photoUrl: "" };
+  return { id: "", book: null, status: "finished", dateStarted: "", dateFinished: "", rating: null, adjectives: [], moment: "", change: "", labels: [], quotes: [], photoId: "", photoUrl: "" };
 }
 function sameBook(a, b) {
   if (!a || !b) return false;
@@ -1438,6 +1441,18 @@ async function shrinkPhoto(file) {
   c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.78);
+}
+// Book photos are cut to the same tall shape as the cards (4:5), from the middle of the picture
+async function cropPhoto(file, ratio = 4 / 5) {
+  const img = await createImageBitmap(file);
+  let w = img.width, h = img.height;
+  if (w / h > ratio) w = h * ratio; else h = w / ratio;
+  const sx = (img.width - w) / 2, sy = (img.height - h) / 2;
+  const scale = Math.min(1, 1000 / h);
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  c.getContext("2d").drawImage(img, sx, sy, w, h, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
 }
 const photoIds = entry => [entry.photoId, ...entry.quotes.map(q => q.photoId)].filter(Boolean);
 
@@ -1603,6 +1618,12 @@ window.addEventListener("resize", () => {
 
 // ---------- Detail popup ----------
 const niceDate = iso => iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+// "Read Mar 2, 2026 – Mar 20, 2026", "Started Mar 2, 2026", or "Finished Mar 20, 2026"
+const dayOf = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+function readDates(e) {
+  const a = dayOf(e.dateStarted), b = e.status === "finished" ? dayOf(e.dateFinished) : "";
+  return a && b ? ` · ${a} – ${b}` : a ? ` · Started ${a}` : b ? ` · Finished ${b}` : "";
+}
 function openDetail(id) {
   const e = loadLog().find(x => x.id === id);
   if (!e) return;
@@ -1612,7 +1633,7 @@ function openDetail(id) {
       ${b.cover_i ? `<div class="cover" style="background-image:url(${coverUrl(b.cover_i)})"></div>` : `<div class="cover">📖</div>`}
       <div><h2 style="margin:0">${esc(b.title)}</h2>
         <div class="by">${esc(b.author)}${b.year ? " · " + esc(b.year) : ""}</div>
-        <div class="note" style="margin-top:6px">${esc(STATUS[e.status])}${e.dateFinished ? " · " + esc(e.dateFinished) : ""}${info ? ` · ${e.rating} ★ out of 10 · ${info.emoji} ${esc(info.text)}` : e.status === "finished" ? " · Not rated yet (tap Edit to rate it)" : ""}</div>
+        <div class="note" style="margin-top:6px">${esc(STATUS[e.status])}${readDates(e)}${info ? ` · ${e.rating} ★ out of 10 · ${info.emoji} ${esc(info.text)}` : e.status === "finished" ? " · Not rated yet (tap Edit to rate it)" : ""}</div>
         <div>${e.labels.map(l => `<span class="label">${esc(l)}</span>`).join("")}</div>
         <div>${e.adjectives.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>
       </div></div>
@@ -1811,7 +1832,7 @@ $("ePhoto").onchange = async ev => {
   $("ePhotoMsg").textContent = "Adding photo…";
   try {
     const id = uid("p");
-    await photos.put(id, await shrinkPhoto(file));
+    await photos.put(id, await cropPhoto(file));
     editing.newPhotos.add(id);
     editing.photoId = id; editing.photoUrl = "";
     $("ePhotoMsg").textContent = "";
@@ -1830,6 +1851,7 @@ function openEditor(entry, source) {
   setPickedBook(e.book);
   $("eStatus").value = e.status;
   $("eDate").value = e.dateFinished;
+  $("eStart").value = e.dateStarted || "";
   setScore(e.rating);
   renderLabelOpts();
   fillAdjective($("eA1"), e.adjectives[0] || "");
@@ -1851,6 +1873,7 @@ function openEditor(entry, source) {
 function syncReflect() {
   const st = $("eStatus").value;
   $("eDateBox").classList.toggle("hidden", st !== "finished");
+  $("eDatesRow").classList.toggle("hidden", st === "want");
   $("eRatingBox").classList.toggle("hidden", st !== "finished");
   $("eReflect").classList.toggle("hidden", st !== "finished");
   $("eQuoteBox").classList.toggle("hidden", st === "want");
@@ -1896,6 +1919,7 @@ $("eSave").onclick = () => {
     id: editing.id, book,
     status: $("eStatus").value,
     dateFinished: $("eStatus").value === "finished" ? $("eDate").value : "",
+    dateStarted: $("eStatus").value === "want" ? "" : $("eStart").value,
     rating: $("eStatus").value === "finished" ? editing.rating : null,
     labels: editing.labels,
     // Only finished books keep a reflection (an old one is kept if you move a book back)
@@ -2009,13 +2033,12 @@ const BOOKS = {
 };
 
 // [book, status, date finished, rating, labels, three words, moment, quotes]
-// A small demo shelf (5 finished, 3 reading, 3 to read) so a test is quick to follow
+// A small demo shelf (4 finished, 3 reading, 3 to read): one row of finished books
 const DEMO_LOG = [
   ["hmart", "finished", "2026-11-22", 9, ["🪞 Memoir", "🍳 Food", "💔 Grief & healing", "👨‍👩‍👧 Family"], ["raw", "tender", "healing"], "Cooking her mom's recipes from YouTube videos.", ["Food is how she keeps talking to her mom."]],
   ["kitchen", "finished", "2026-11-14", 10, ["🌍 Translated lit", "💔 Grief & healing", "🍳 Food"], ["quiet", "tender", "healing"], "Mikage cooking at midnight to feel at home again.", ["Kitchens are the place where she feels safest, even after losing everyone."]],
   ["letthem", "finished", "2026-10-25", 8, ["🌱 Self-growth", "🧠 Psychology"], ["honest", "eye-opening", "freeing"], "Letting other people be who they are, and putting that energy back into my own life.", []],
   ["piranesi", "finished", "2026-10-05", 9, ["🐉 Fantasy", "🌙 Loneliness"], ["strange", "dreamy", "wondrous"], "Counting the statues in the endless house.", []],
-  ["stoner", "finished", "2026-08-12", 7, ["📖 Literary fiction"], ["quiet", "sad", "beautiful"], "A plain life told so carefully that it feels huge.", []],
   ["bodyscore", "reading", "", null, ["🧠 Psychology", "💔 Grief & healing"], [], "", []],
   ["tomorrow", "reading", "", null, ["📖 Literary fiction", "🤝 Friendship"], [], "", ["Making games together is its own kind of love story."]],
   ["memory", "reading", "", null, ["🌍 Translated lit"], [], "", []],
@@ -2023,7 +2046,7 @@ const DEMO_LOG = [
   ["circe", "want", "", null, ["🐉 Fantasy"], [], "", []],
   ["pachinko", "want", "", null, ["📜 History", "🧳 Immigrant life"], [], "", []]
 ];
-const DEMO_VERSION = "7";
+const DEMO_VERSION = "8";
 // A free Unsplash photo for each demo book (unsplash.com/license)
 const DEMO_PHOTOS = {
   hmart: "photo-1649220058039-e81e690e28ef", kitchen: "photo-1757796859729-270d1e3ad4d5", letthem: "photo-1519791883288-dc8bd696e667",
