@@ -1198,7 +1198,8 @@ $("recBtn").onclick = async () => {
     ai.picks.forEach((p, i) => {
       const d = checked[i];
       if (d === null) { dropped.not_found++; return; }
-      const b = { ...(d || {}), title: p.title, author_name: [p.author], first_publish_year: p.year || (d && d.first_publish_year) || 0,
+      // The year comes from Open Library when it has one (the AI sometimes gets years wrong)
+      const b = { ...(d || {}), title: p.title, author_name: [p.author], first_publish_year: (d && d.first_publish_year) || p.year || 0,
                   pages: (d && d.number_of_pages_median >= 40 ? d.number_of_pages_median : 0) || p.pages || 0 };   // Open Library sometimes says "1 page"
       if (inLog(taste.log, p.title, d && d.key)) { dropped.in_log++; return; }
       const pick = { b, why: p.why, labels: p.labels || [] };

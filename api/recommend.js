@@ -108,7 +108,8 @@ function buildPrompt(x, year) {
     "- The category is a hard rule: every book must truly belong to it (for example Memoir = true stories from the author's own life, not novels; Translated lit = first written in another language).",
     "- Their own words are the most specific part of the request: follow them closely. Then match the mood, themes, length and dates. Use their taste only to choose between good matches.",
     "- If a book does not fit the request, leave it out. Never suggest a book and then say it does not fit.",
-    "- It is fine to return fewer books if only a few truly fit. Only include books you are sure about.",
+    `- Aim for ${HOW_MANY} books. Return fewer only if there truly are not enough that fit. Only include books you are sure exist.`,
+    "- Give each book's real year of first publication. Never change a year to make a book fit.",
     "- For each book, say whether it is fiction (a novel or made-up stories) or not (memoir, essays, history, self-help...).",
     "- Mix well-known books with less famous gems. At most 2 books by the same author.",
     "- No children's books unless they ask for them.",
@@ -146,7 +147,7 @@ function parsePicks(text, x, year) {
     if (wantFiction !== null && typeof p.fiction === "boolean" && p.fiction !== wantFiction) continue;   // e.g. a novel when you asked for Memoir
     const y = int(p.year);
     if (years && y && (y < years[0] || y > years[1])) continue;                                         // wrong publication date
-    if (/left out|replacement|does ?n[o']t fit|not a fit|isn'?t a fit/i.test(why)) continue;             // the AI explaining a miss
+    if (/left out|leave it out|replacement|does ?n[o']t fit|not a fit|isn'?t a fit|can'?t confirm|cannot confirm|not sure|\bhmm\b/i.test(why)) continue;   // the AI explaining a miss
     seen.add(key);
     out.push({
       title, why,
