@@ -152,7 +152,7 @@
       <h1>Hidden Shelf</h1>
       <p class="tagline">For readers tired of bestseller lists: write down how a book moved you, and get the hidden gems you would never have found on your own.</p>
       <div class="cta-row">
-        <a class="btn" href="app.html" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
+        <a class="btn" href="https://hidden-shelf.vercel.app/app.html" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
         <a class="btn btn-secondary" href="#prd">Read the Living PRD</a>
         <a class="btn btn-secondary" href="#build-log">Weekly Build Log</a>
       </div>
@@ -162,9 +162,17 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4: <strong>live</strong>, recommendations tested on 10 inputs (17/40 → 36/40, <a href="#eval">see evidence</a>), at at <a href="app.html">building-with-ai-f26.github.io/jh10778-build-with-ai/app.html</a> (open it on your phone). Phone-first app with the full core workflow (discover → rate → save to My Log), live Open Library data and PostHog funnel events.<br />
-        <strong>Demo:</strong> Pick a book you loved → fill in the reflection template → get five lesser-known books with a reason for each.
+        <strong>Current Status:</strong> Build 5: <strong>live on Vercel</strong> at <a href="https://hidden-shelf.vercel.app/app.html">hidden-shelf.vercel.app/app.html</a>, with real AI recommendations (Claude Haiku through OpenRouter) that are checked against Open Library.<br />
+        <strong>Demo:</strong> Log the books you've read (stars, labels, three words, a photo) → on Discover, pick a category, a mood and anything specific → get AI picks, each verified as a real book you haven't logged → save to <em>To read</em>. Explore shows friends' posts and lets you search for readers and books.
       </p>
+      <h3>2-minute video</h3>
+      <div style="position:relative;width:100%;aspect-ratio:16/9;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <iframe src="https://www.youtube-nocookie.com/embed/0pwwvyTGUWo" title="Hidden Shelf – 2-Minute Demo" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <p class="meta">Can't see it? <a href="https://www.youtube.com/watch?v=0pwwvyTGUWo">Watch on YouTube</a>.</p>
+      <h3>Build 5: live app with AI picks (session replay of an outside tester)</h3>
+      <img src="build5/8-posthog-session-replay.jpg" alt="Hidden Shelf Build 5 Discover page: AI picks with big covers, rating and save buttons on the right" style="width:100%;border:1px solid var(--border);border-radius:8px;" />
+      <p class="meta">Build 5: PostHog session replay of Matthew (outside tester) on the live site: he hearted <em>The Woman in Black</em> and saved it to To read.</p>
       <img src="prototype-screenshot.png" alt="Hidden Shelf prototype: reflection template and five hidden-gem recommendations" style="width:100%;border:1px solid var(--border);border-radius:8px;" />
       <p class="meta">Build 1: prototype running locally (offline sample-shelf mode).</p>
       <h3>Build 2: live API call on localhost</h3>
@@ -203,15 +211,25 @@
       </ul>
       <p><strong>How the app works:</strong></p>
       <ol>
-        <li><strong>Hosting (PRD v3):</strong> one static HTML page hosted on GitHub Pages (<code>docs/app.html</code>). No backend, no sign-in and no database: each reader's log is saved only in their own browser (localStorage + IndexedDB). No secret keys exist in the app. Security details: <code>SECURITY.md</code>.</li>
+        <li><strong>Hosting (PRD v5, Build 5):</strong> Vercel. The page (<code>docs/app.html</code>) is static; one small server function (<code>api/recommend.js</code>) calls the AI, so the OpenRouter key stays in Vercel's environment variables and never reaches the browser. Still no sign-in and no database: each reader's log is saved only in their own browser. Security details: <code>SECURITY.md</code>.</li>
         <li><strong>API call 1:</strong> the book title goes to the Open Library Search API, which returns matching books and their subjects.</li>
         <li><strong>Matching:</strong> the user's three words are mapped to subjects (e.g. quiet → Solitude) and combined with the book's own subjects.</li>
         <li><strong>API calls 2–6:</strong> one Open Library search per subject; results are filtered to remove NYT bestsellers, books logged by more than 500 readers, children's books and self-help, then ranked by matching subjects and rating.</li>
         <li><strong>Output:</strong> five hidden gems, each with a "why you" reason. PostHog records the events.</li>
       </ol>
       <p><strong>PRD v4 (after Build 4 testing):</strong> the eval showed the product must serve <em>nonfiction</em> readers (self-help, psychology, brain books), not just fiction, and must be honest when it doesn't understand the input. "Hidden gem" now means 3–500 readers (read by someone, but not famous). Next: fewer but stronger picks and tap-to-choose mood words (from the outside review), then an AI model that reads the full reflection, checked against the same 10-input test set.</p>
-      <p><strong>Simple Architecture:</strong> [Book + reflection] → [Browser app on localhost] → [Open Library Search API] → [Five hidden gems + reasons] · [PostHog analytics]</p>
-      <p><strong>Cost per run:</strong> $0.00. One run makes about 2–6 Open Library requests (free, no API key) and sends about 4 PostHog events (free tier: 1M events/month). Build 3 still uses no AI model. Build 4 plans to add one to read the full reflection; I'll measure its token cost per run before adding it.</p>
+      <p><strong>PRD v5 (Build 5): how a recommendation works now.</strong></p>
+      <ol>
+        <li>The reader answers optional questions: category, mood, extra theme, their own words, length, publication date, an author they like.</li>
+        <li>The page sends that, plus books they rated 8+ and the titles already in their log, to <code>/api/recommend</code> on Vercel.</li>
+        <li>The server asks Claude Haiku (via OpenRouter, "thinking" off) for 12 real books as JSON, then <strong>enforces the hard rules itself</strong>: fiction vs. nonfiction must match the category, the date must be in range, and answers where the AI explains a miss are dropped.</li>
+        <li>The page checks every book on Open Library (made-up books are dropped), uses Open Library's real publication year, skips books already logged, and shows up to 6. If fewer than 3 fit, it adds popular Open Library books that match. If the AI is down, it falls back to an Open Library subject search.</li>
+      </ol>
+      <p><strong>Lesson from live testing:</strong> the AI broke rules it was told to follow (novels under "Memoir") and even <em>changed book years</em> to pass the date filter. So hard rules are now checked in code and facts come from Open Library, not from the AI.</p>
+      <p><strong>Simple Architecture (Build 5):</strong> [Reader's answers + log] → [Page on Vercel] → [/api/recommend on Vercel → OpenRouter → Claude Haiku] → [Server rule check] → [Open Library check in the page] → [Up to 6 picks] · [PostHog analytics]</p>
+      <p class="meta"><strong>Earlier (Build 2–4) architecture:</strong> [Book + reflection] → [Browser app on localhost] → [Open Library Search API] → [Five hidden gems + reasons] · [PostHog analytics]</p>
+      <p><strong>Cost per run (Build 5):</strong> about $0.0006–$0.0008 per AI recommendation (≈2,600 tokens, 6–8 seconds), plus free Open Library and PostHog calls. Spending is capped at $3/month on the OpenRouter key. <span class="meta">Before Build 5: $0.00.</span></p>
+      <p class="meta"><strong>Build 2–4 cost:</strong> $0.00. One run makes about 2–6 Open Library requests (free, no API key) and sends about 4 PostHog events (free tier: 1M events/month). Build 3 still uses no AI model. Build 4 plans to add one to read the full reflection; I'll measure its token cost per run before adding it.</p>
 
       <h3>Roadmap</h3>
       <ul>
@@ -224,15 +242,15 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">$0.00</div>
+          <div class="stat-value">$6.31 (OpenRouter credit bought; $0.013 actually used)</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
-          <div class="stat-value">$0.00 (no AI calls yet)</div>
+          <div class="stat-value">≈ $0.0007 per AI recommendation</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">User Evidence (Analytics from Build 2)</div>
-          <div class="stat-value">3 visitors · 5 pageviews · 3 sessions (last 7 days, my own testing so far)</div>
+          <div class="stat-value">Build 5: one unassisted outside tester (12-min session replay in PostHog) + my own testing</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -359,9 +377,28 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>What shipped:</strong> Hidden Shelf is live on Vercel at <a href="https://hidden-shelf.vercel.app/app.html">hidden-shelf.vercel.app/app.html</a> with real AI recommendations. New this week: a desktop web layout (folder tabs on a wooden beam, dark/light mode), Discover rebuilt around category + mood + "anything specific" + length + publication date + author, My Profile and Explore as matching photo-and-cover cards (8 per page), 1–10 star ratings, optional photo and start/finish dates per book, and search on Explore.</li>
+          <li><strong>Launch Ops & Safety:</strong>
+            <ul>
+              <li><strong>No exposed keys:</strong> the OpenRouter key lives only in Vercel environment variables (marked Secret); the repo and live page contain no key. I deleted an unused OpenRouter key. <a href="build5/3-vercel-env-vars.jpg">Screenshot</a></li>
+              <li><strong>Spend cap:</strong> $3/month limit on the only OpenRouter key; $0.013 used so far. <a href="build5/2-openrouter-key-limit.jpg">Screenshot</a></li>
+              <li><strong>Abuse limits:</strong> the server only accepts requests from our own site, allows 8 requests per minute and 60 per day per visitor (429 after that), caps every input's length and the AI answer at 2,500 tokens, and times out after 25 seconds.</li>
+              <li><strong>Logs:</strong> every request writes one line to Vercel's runtime log (model, picks, tokens, cost, time; no reader data). <a href="build5/4a-vercel-build-log.jpg">Build log</a> · <a href="build5/4b-vercel-runtime-log.jpg">Runtime log</a> (example: 10 picks, finish=stop, $0.0008, 7.3 s, 0 errors).</li>
+              <li><strong>2-minute rollback, tested:</strong> Vercel → Instant Rollback to the previous deployment, confirmed on the live site, then Undo Rollback. <strong>Done in 47 seconds.</strong> <a href="build5/5-rollback-47s.jpg">Photo</a></li>
+            </ul>
+          </li>
+          <li><strong>Pre-mortem: 3 realistic failure modes and the guardrails I shipped</strong>
+            <ol>
+              <li><strong>Someone burns my AI budget</strong> (another site or a script calls <code>api/recommend.js</code> in a loop). Guardrails: same-site origin check, 8/min and 60/day per visitor, token cap, $3 hard cap on the key.</li>
+              <li><strong>The AI gives wrong or made-up books</strong> (found in live tests: novels under "Memoir", years changed to pass the date filter, "this one doesn't fit" answers). Guardrails in <code>api/recommend.js</code> and <code>docs/app.html</code>: server-side fiction/nonfiction and date checks, every book verified on Open Library, real years from Open Library, Open Library fallback.</li>
+              <li><strong>A bad upload breaks the live site</strong> (this happened: my files landed in a <code>personal/</code> folder, so the site didn't update). Guardrails: I check the live page after each upload, and Vercel Instant Rollback restores the last good version in under a minute.</li>
+            </ol>
+          </li>
+          <li><strong>Unassisted user test:</strong> Matthew (outside the class, reads self-growth books) got one sentence: "Add a book you finished, then find your next book." Without help he logged a book, used Discover, hearted <em>The Woman in Black</em> and saved it to To read (12-minute PostHog session replay). He then tried to find a friend on Explore and couldn't, so I shipped <strong>Explore search</strong> (readers and books) with Follow/Unfollow the same day.</li>
+          <li><strong>What the agent did:</strong> Claude Code (Claude Opus) wrote the server function, prompt and checks, rebuilt the UI, and ran local tests with a fake AI server and live tests against the real API. I made every product and design decision, uploaded all changes through the GitHub website, and did the Vercel/OpenRouter steps myself.</li>
+          <li><strong>What didn't work:</strong> the first live AI answers were cut off (the model spent tokens "thinking"; fixed by turning thinking off); the AI ignored category and date rules (fixed with server checks); and a wrong-folder upload (fixed by re-uploading and verifying the live page).</li>
+          <li><strong>2-Minute Video:</strong> embedded <a href="#live-demo">at the top of this page</a> · <a href="https://www.youtube.com/watch?v=0pwwvyTGUWo">YouTube</a></li>
+          <li><strong>Cost & time this week:</strong> OpenRouter: $6.31 credit bought, $0.013 used · Vercel: $0 (Hobby)</li>
         </ul>
       </div>
     </section>
