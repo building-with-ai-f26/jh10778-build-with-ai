@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,500;125,600;125,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>
-  try { document.documentElement.dataset.theme = localStorage.getItem("hiddenShelf.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
+  try { document.documentElement.dataset.theme = localStorage.getItem("hiddenShelf.theme") || "dark"; } catch (e) {}
 </script>
 <style>
   /* ---------- Light theme: white pages, green vines, brown wood lines ---------- */
@@ -94,9 +94,9 @@
     button.theme-btn { top: 14px; right: 12px; padding: 7px; }
     button.theme-btn span { display: none; }
     .topnav { justify-content: center; }
-    button.tab { width: 33%; height: 42px; font-size: 13.5px; padding: 0 4px; gap: 5px; }
-    button.tab.on { height: 50px; }
-    button.tab svg { width: 17px; height: 17px; }
+    button.tab { width: 31.5%; height: 40px; font-size: 11px; padding: 0 2px; gap: 4px; letter-spacing: 0; }
+    button.tab.on { height: 47px; }
+    button.tab svg { width: 14px; height: 14px; }
     .wrap { padding: 64px 14px 48px; }
   }
 
@@ -471,8 +471,8 @@
         <button class="theme-btn" id="themeBtn" type="button"></button>
         <nav class="topnav" aria-label="Main">
           <button class="tab" data-view="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg><span>Explore</span></button>
-          <button class="tab on" data-view="discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg><span>Discover</span></button>
-          <button class="tab" data-view="log"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/></svg><span>My Profile</span></button>
+          <button class="tab" data-view="discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg><span>Discover</span></button>
+          <button class="tab on" data-view="log"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/></svg><span>My Profile</span></button>
           <!-- Book Club is hidden for now (its code is kept below) -->
           <button class="tab hidden" data-view="club"><span>Book Club</span></button>
         </nav>
@@ -488,7 +488,7 @@
 <div class="wrap">
 
   <!-- ========== DISCOVER TAB ========== -->
-  <div id="discoverView" class="view">
+  <div id="discoverView" class="view hidden">
     <section class="discover-frame">
       <h1 class="page-title">Discover</h1>
       <p class="page-sub">Tell us what you feel like reading. Every question is optional.</p>
@@ -559,7 +559,7 @@
   </div>
 
   <!-- ========== ME TAB: profile + reading log ========== -->
-  <div id="logView" class="view hidden">
+  <div id="logView" class="view">
     <div class="profile">
       <div class="profile-top">
         <div class="avatar" id="profileAvatar"></div>
@@ -2490,6 +2490,7 @@ $("clubLeave").onclick = () => {
 
 seedDemoData();
 renderExplore();
+renderProfile(); renderLog();   // the app opens on My Profile
 </script>
 </body>
 </html>
