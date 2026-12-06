@@ -203,7 +203,15 @@
   .shelf-head button { margin: 0; }
 
   /* Discover: category dropdown, grouped picks, reflection prompt */
-  select#cat { width: 100%; }
+  #askCard label:first-child { margin-top: 0; }
+  #askCard .label-opts { margin-bottom: 2px; }
+  label .opt { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  input.d-note { margin-top: 8px; }
+  label.check { display:flex; align-items:center; gap: 8px; font-weight: 400; font-size: 13px; margin: 16px 0 4px; cursor: pointer; }
+  label.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .rec-actions { display:flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .rec-actions button { margin: 0; }
+  .label-group { width: 100%; font: 600 10.5px -apple-system, "Segoe UI", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
   .ai-why { margin: 4px 0 6px; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--ink); }
   .rec-group { font: 600 11px/1 -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--wood); margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
   .rec-group:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
@@ -389,40 +397,33 @@
   <!-- ========== DISCOVER TAB ========== -->
   <div id="discoverView" class="view">
     <h1 class="page-title">Discover</h1>
-    <p class="page-sub">Tell us one book you loved. We'll find what to read next.</p>
-    <!-- STEP 1 -->
-    <div class="card">
-      <div class="step">Step 1</div>
-      <h2>A book you loved</h2>
-      <input id="q" placeholder="e.g. Kitchen, Banana Yoshimoto" />
-      <button id="searchBtn">Find this book</button>
-      <div id="searchResults" class="results"></div>
-      <p id="searchNote" class="note"></p>
-    </div>
+    <p class="page-sub">Tell us what you feel like reading. Every question is optional.</p>
+    <div class="card" id="askCard">
+      <label for="dCat">Category</label>
+      <select id="dCat"></select>
 
-    <!-- STEP 2 -->
-    <div class="card" id="step2">
-      <div class="step">Step 2</div>
-      <h2>What do you want next?</h2>
-      <label for="cat">Pick a category</label>
-      <select id="cat"></select>
-      <p class="note" id="catNote" style="margin-top:6px">Pick your book in Step 1 and we'll suggest categories that match it.</p>
+      <label>Themes or mood <span class="opt">pick up to 4</span></label>
+      <div class="label-opts" id="dThemes"></div>
+      <input id="dNote" class="d-note" maxlength="150" placeholder="Or your own words, e.g. Korean American" />
+
+      <label>How long?</label>
+      <div class="label-opts" id="dLength"></div>
+
+      <label for="dAuthor">An author you like</label>
+      <input id="dAuthor" maxlength="100" placeholder="e.g. Min Jin Lee" />
+
+      <label class="check"><input type="checkbox" id="dRecent" /> Only books from the last 10 years</label>
+
       <button id="recBtn">Find my next books</button>
+      <p class="note" id="dTaste"></p>
     </div>
 
-    <!-- STEP 3 -->
     <div class="card hidden" id="step3">
-      <div class="step">Step 3</div>
       <h2>Picks for you</h2>
       <div id="recs" class="results"></div>
       <p id="recNote" class="note"></p>
-      <div class="reflect-cta" id="reflectCta">
-        <div><b>Loved this book?</b><span>Add it to your Finished shelf and write your reflection there.</span></div>
-        <button id="saveToLogBtn" class="secondary small">+ Add to My Log</button>
-      </div>
     </div>
   </div>
-
   <!-- ========== EXPLORE TAB: other readers' book posts ========== -->
   <div id="exploreView" class="view hidden">
     <h1 class="page-title">Explore</h1>
@@ -560,12 +561,14 @@
         <option value="reading">Reading</option>
         <option value="want">To read</option>
       </select></div>
-    <div><label>Date finished</label><input id="eDate" type="date" /></div>
+    <div id="eDateBox"><label>Date finished</label><input id="eDate" type="date" /></div>
   </div>
 
+  <div id="eRatingBox">
   <label>Your rating <span id="eRatingText"></span></label>
   <div class="scale" id="eScale"></div>
   <div class="scale-legend"><span>😖 1–2</span><span>😕 3–4</span><span>😐 5–6</span><span>😊 7–8</span><span>❤️ 9–10</span></div>
+  </div>
 
   <label>Labels</label>
   <div class="label-opts" id="eLabelOpts"></div>
@@ -587,10 +590,12 @@
     <label>What did this book change in you? (optional)</label>
     <textarea id="eChange" placeholder="It made me..."></textarea>
   </div>
+  <div id="eQuoteBox">
   <hr class="divider" />
   <label>Favorite quotes</label>
   <div id="eQuotes"></div>
   <button class="secondary small" id="eAddQuote" type="button">+ Add another quote</button>
+  </div>
   <p id="eError" class="note" style="color:var(--danger)"></p>
 
   <div class="row-actions">
@@ -625,62 +630,57 @@
 <script>
 // ---------- Config ----------
 const OL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language";
-const POPULAR_LIMIT = 500; // readers who logged it on Open Library; above this = "already famous"
-// Open Library tags books that hit the New York Times list ("nyt:..." / "New York Times bestseller")
-const BESTSELLER = /^nyt:|best ?seller/i;
-// Keep literature; drop picture books, children's books and self-help
-const LITERARY = /fiction|novel|short stories|poetry|literature/i;
-const NOT_LITERARY = /juvenile|picture book|children|self-help|self-actualization|psychotherapy|comic|graphic novel|spiritual|new age|mind and body|harlequin|chick lit|business|\bromance\b/i;
-// Build 4: nonfiction readers (self-help, psychology, brain books) get nonfiction back
-const NONFICTION_BOOK = /self-help|personal development|self-actualization|psychology|conduct of life|success|neuroplasticity|brain|mindfulness|happiness/i;
-const NONFICTION_OK = /self-help|personal development|psychology|conduct of life|mindfulness|happiness|self-realization|emotions|brain|neuroscience|essays|memoir|biography/i;
-const MIN_READERS = 3;   // fewer than this = no evidence anyone read it (not a "gem", just unknown)
+const FIELDS = "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language,number_of_pages_median";
+const THIS_YEAR = new Date().getFullYear();
+const RECENT_FROM = THIS_YEAR - 10;          // "Only books from the last 10 years"
+// Children's books, comics and cookbooks don't show up unless you ask for them
+const SKIP_ALWAYS = /juvenile|picture book|children|manga|comic|graphic novel|cookbook|cooking/i;
 
-// Adjectives -> Open Library subjects
-const MOOD_TO_SUBJECT = {
-  quiet:"Solitude", lonely:"Loneliness", melancholy:"Grief", sad:"Grief",
-  healing:"Healing", warm:"Friendship", heartwarming:"Friendship",
-  funny:"Humor", dark:"Psychological fiction",
-  romantic:"Love", mysterious:"Mystery",
-  magical:"Magic realism", surreal:"Magic realism",
-  nostalgic:"Memory", family:"Families",
-  poetic:"Poetry", hopeful:"Hope",
-  philosophical:"Philosophy", "coming-of-age":"Coming of age",
-  nature:"Nature",
-  // Build 4: more everyday words people actually type
-  haunting:"Memory", bittersweet:"Grief", tender:"Love", cozy:"Friendship", slow:"Solitude",
-  weird:"Absurd", strange:"Magic realism", dreamy:"Magic realism", reflective:"Self-realization",
-  insightful:"Psychology", inspiring:"Self-realization", motivating:"Self-realization", calm:"Mindfulness",
-  uplifting:"Hope", empowering:"Self-realization", raw:"Psychological fiction", gentle:"Friendship"
-};
-// Clean a typed word: lower case, no punctuation ("QUIET!!" -> "quiet")
-const cleanWord = w => (w || "").toLowerCase().replace(/[^a-z\- ]/g, "").trim();
-// Forgive small typos ("quite" -> "quiet", "healng" -> "healing")
-function editDistance(a, b) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
-  return d[a.length][b.length];
-}
-function moodFor(word) {
-  const w = cleanWord(word);
-  if (!w) return null;
-  if (MOOD_TO_SUBJECT[w]) return { word: w, subject: MOOD_TO_SUBJECT[w] };
-  let best = null;
-  for (const k of Object.keys(MOOD_TO_SUBJECT)) {
-    const dist = editDistance(w, k);
-    if (dist <= (k.length >= 5 ? 2 : 1) && (!best || dist < best.dist)) best = { word: k, subject: MOOD_TO_SUBJECT[k], dist, typed: w };
-  }
-  return best;
-}
-// Is the title something an English reader can read? (Latin letters, and English if the language is known)
-const readableTitle = b => !/[^\u0000-\u024F\u2000-\u206F]/.test(b.title || "") && (!b.language || b.language.includes("eng"));
-
-// Subjects that say nothing about taste
-const GENERIC = /^(fiction|general|accessible book|protected daisy|in library|large type books|lending library|open library staff picks|english literature|american literature|translations into english|fiction, general|nyt:|reading level|literature|novel|long now)/i;
-
+// ---------- Labels: ONE list, shared by Discover and My Log ----------
+// The same words are the Discover choices, the chips on each pick, and the labels on your shelves.
+// The second value is the Open Library subject we search when the AI is not available.
+const GENRE_LABELS = [
+  ["📖 Literary fiction", 'subject:"Psychological fiction"'],
+  ["🪞 Memoir", 'subject:"Biography & Autobiography"'],
+  ["🔍 Mystery", 'subject:"Detective and mystery stories"'],
+  ["🔪 Thriller", 'subject:"Thrillers"'],
+  ["🐉 Fantasy", 'subject:"Fantasy fiction"'],
+  ["🚀 Sci-fi", 'subject:"Science fiction"'],
+  ["💕 Romance", 'subject:"Love stories"'],
+  ["📜 History", 'subject:"History"'],
+  ["🌍 Translated lit", 'subject:"Translations into English"'],
+  ["🖋️ Poetry", 'subject:"Poetry"'],
+  ["🧠 Psychology", 'subject:"Psychology"'],
+  ["🌱 Self-growth", 'subject:"Self-help techniques"'],
+  ["💭 Philosophy", 'subject:"Philosophy"'],
+  ["💼 Business", 'subject:"Business"'],
+  ["🎨 Art & design", 'subject:"Art"'],
+  ["💅🏻 Fashion", 'subject:"Fashion"']
+];
+const THEME_LABELS = [
+  ["💔 Grief & healing", 'subject:"Grief"'],
+  ["👨‍👩‍👧 Family", 'subject:"Families"'],
+  ["🧳 Immigrant life", 'subject:"Immigrants"'],
+  ["🧭 Identity", 'subject:"Identity (Psychology)"'],
+  ["❤️ Love", 'subject:"Love"'],
+  ["🤝 Friendship", 'subject:"Friendship"'],
+  ["🌤️ Coming of age", 'subject:"Coming of age"'],
+  ["🌙 Loneliness", 'subject:"Loneliness"'],
+  ["🍳 Food", 'subject:"Food"'],
+  ["✈️ Travel", 'subject:"Travel"'],
+  ["😂 Humor", 'subject:"Humor"'],
+  ["☀️ Hope", 'subject:"Hope"']
+];
+const SUBJECT_OF = new Map([...GENRE_LABELS, ...THEME_LABELS]);
+const GENRE_NAMES = GENRE_LABELS.map(x => x[0]);
+const THEME_NAMES = THEME_LABELS.map(x => x[0]);
+const PRESET_LABELS = [...GENRE_NAMES, ...THEME_NAMES];
+const LENGTHS = [
+  { id: "any",    label: "Any length" },
+  { id: "short",  label: "Short · under 200 pages", min: 0,   max: 240 },   // a little room: page counts differ by edition
+  { id: "medium", label: "Medium · 200–350",        min: 170, max: 400 },
+  { id: "long",   label: "Long · 350+",             min: 300, max: 1e9 }
+];
 // Offline sample (used only if Open Library can't be reached)
 const SAMPLE = [
   ["The Summer Book","Tove Jansson",1972,["Solitude","Nature","Families","Grief","Memory"]],
@@ -704,7 +704,6 @@ const SAMPLE = [
 ].map(([title, author, year, subjects]) => ({ title, author_name:[author], first_publish_year:year, subject:subjects, sample:true }));
 
 // ---------- State ----------
-let chosen = null;      // the book the user loved
 let offline = false;
 
 const $ = id => document.getElementById(id);
@@ -727,9 +726,23 @@ function coverHtml(b) {
     : `<div class="cover">📖</div>`;
 }
 
-function tasteSubjects(book) {
-  return (book.subject || []).filter(s => !GENERIC.test(s) && s.length < 40).slice(0, 4);
+const LATIN = /^[\u0000-ɏ -⁯\s]*$/;
+// The first author is the real one (the others are often translators). If their name isn't in
+// Latin letters (for example Japanese script), use the most common Latin spelling from Open Library's other names.
+function displayAuthor(d) {
+  const first = (d.author_name || [])[0] || "";
+  if (!first || LATIN.test(first)) return first;
+  const groups = {};
+  (d.author_alternative_name || []).filter(n => /^[A-Za-z\u00C0-\u017F .'-]+$/.test(n) && n !== n.toUpperCase()).forEach(n => {
+    const k = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s.]+/).filter(Boolean).sort().join(" ");
+    (groups[k] = groups[k] || []).push(n);
+  });
+  const best = Object.values(groups).sort((a, b) => b.length - a.length)[0];
+  // Prefer a normal spelling ("Haruki Murakami") over "MURAKAMI Haruki"
+  return best ? (best.find(n => !/\b[A-Z]{2,}\b/.test(n) && !/(^|\s)[a-z]/.test(n)) || best.find(n => !/\b[A-Z]{2,}\b/.test(n)) || best[0]) : first;
 }
+// "The Brain That Changes Itself" and "Brain That Changes Itself, The" are the same book
+const titleKey = t => (t || "").toLowerCase().split(/[:(\[]/)[0].match(/[a-z0-9]+|[^\x00-\x7f]/g)?.filter(w => !/^(the|a|an)$/.test(w)).sort().join(" ") || "";
 
 // ---------- Decoration: grow leaves along every vine ----------
 function growVines() {
@@ -793,168 +806,73 @@ function growVines() {
 }
 growVines();
 
-// ---------- Step 1: find the book ----------
-$("searchBtn").onclick = async () => {
-  const q = $("q").value.trim();
-  if (!q) return;
-  $("searchResults").innerHTML = "";
-  $("searchNote").textContent = "Searching Open Library…";
-  track("book_searched", { query: q });
-  try {
-    const docs = (await olSearch({ q, limit: 5, lang: "en" })).slice(0, 4);
-    offline = false;
-    const STOP = /^(the|and|for|book|about|that|with|this|from|novel)$/;
-    const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 2 && !STOP.test(w));
-    const hay = docs[0] ? (docs[0].title + " " + (docs[0].author_name || []).join(" ")).toLowerCase() : "";
-    const overlap = words.filter(w => hay.includes(w)).length;
-    $("searchNote").textContent = !docs.length
-      ? `No match for "${q}". Check the spelling or try title + author. You can still pick a category in Step 2 to get ideas.`
-      : (words.length && /^[\u0000-\u024F\s]*$/.test(hay) && overlap / words.length < 0.5 ? `Not sure we found it. Best guess below; tap the right book, or try title + author.` : "Pick the right edition:");
-    docs.forEach(b => {
-      const el = document.createElement("div");
-      el.className = "book pick";
-      el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3><div class="by">${esc(displayAuthor(b))} · ${esc(b.first_publish_year||"")}</div>
-        <div>${genresOf(b.subject).filter(g => g.id !== "translated").slice(0, 3).map(g => `<span class="chip">${esc(g.label)}</span>`).join("")}</div></div>`;
-      el.onclick = () => { chosen = b; pickBook(b); track("book_selected", { title: b.title }); document.querySelectorAll(".book.pick").forEach(x => x.classList.remove("selected")); el.classList.add("selected"); };
-      $("searchResults").appendChild(el);
+// ---------- Discover: what do you want to read next? (every question is optional) ----------
+const ask = { themes: [], length: "any" };
+
+function renderAsk() {
+  $("dCat").innerHTML = `<option value="">Any category</option>` + GENRE_NAMES.map(l => `<option>${esc(l)}</option>`).join("");
+  const chips = (box, items, isOn, onTap) => {
+    $(box).innerHTML = "";
+    items.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "label-opt" + (isOn(item) ? " on" : "");
+      b.textContent = item.label || item;
+      b.onclick = () => { onTap(item); renderChips(); };
+      $(box).appendChild(b);
     });
-    // Pre-select the first match so Step 2 works even if the user doesn't click
-    const first = $("searchResults").querySelector(".book.pick");
-    if (first) { chosen = docs[0]; first.classList.add("selected"); pickBook(docs[0]); }
-    else fillCategories();
-  } catch (e) {
-    offline = true;
-    track("open_library_error", { step: "search", message: String(e) });
-    chosen = { title: q, author_name: [], subject: [] };
-    $("searchNote").textContent = "Couldn't reach Open Library, so I'm using the offline sample shelf. Your book is saved as typed.";
+  };
+  function renderChips() {
+    chips("dThemes", THEME_NAMES, t => ask.themes.includes(t),
+      t => ask.themes = ask.themes.includes(t) ? ask.themes.filter(x => x !== t) : [...ask.themes, t].slice(-4));
+    chips("dLength", LENGTHS, l => ask.length === l.id, l => ask.length = l.id);
   }
-};
-
-// ---------- Step 2: pick a category ----------
-// Categories come from Open Library's "subject" column. Each one says how to spot it
-// in a book's subjects (match) and how to search for it (q). Ordered most specific first.
-const GENRES = [
-  { id: "japanese",   label: "🇯🇵 Japanese fiction",       kind: "fic", match: /japan.*fiction|japanese (fiction|short)|roman japonais|literatura japonesa/i, q: 'subject:"Japan, fiction"' },
-  { id: "korean",     label: "🇰🇷 Korean fiction",         kind: "fic", match: /korea.*fiction|korean (fiction|literature)/i, q: 'subject:"Korea, fiction"' },
-  { id: "magic",      label: "✨ Magic realism",           kind: "fic", match: /magic(al)? realism/i, q: 'subject:"Magic realism"' },
-  { id: "mystery",    label: "🔍 Mystery",                 kind: "fic", match: /mystery|detective/i, q: 'subject:"Detective and mystery stories"' },
-  { id: "thriller",   label: "🔪 Thriller",                kind: "fic", match: /thriller|suspense/i, q: 'subject:"Thrillers"' },
-  { id: "fantasy",    label: "🐉 Fantasy",                 kind: "fic", match: /fantasy/i, q: 'subject:"Fantasy fiction"' },
-  { id: "scifi",      label: "🚀 Science fiction",         kind: "fic", match: /science fiction/i, q: 'subject:"Science fiction"' },
-  { id: "historical", label: "📜 Historical fiction",      kind: "fic", match: /historical fiction|fiction, historical/i, q: 'subject:"Historical fiction"' },
-  { id: "romance",    label: "💕 Romance",                 kind: "fic", match: /romance|love stories/i, q: 'subject:"Love stories"' },
-  { id: "coming",     label: "🌱 Coming of age",           kind: "fic", match: /coming of age|bildungsroman/i, q: 'subject:"Coming of age"' },
-  { id: "short",      label: "📝 Short stories",           kind: "fic", match: /short stories/i, q: 'subject:"Short stories"' },
-  { id: "grief",      label: "💔 Grief & loss",            kind: "fic", match: /grief|bereavement/i, q: 'subject:"Grief" AND subject:"Fiction"' },
-  { id: "brain",      label: "🧠 Brain & neuroscience",    kind: "non", match: /brain|neuro/i, q: 'subject:"Neuroplasticity"' },
-  { id: "mindful",    label: "🧘 Mindfulness",             kind: "non", match: /mindfulness|meditation/i, q: 'subject:"Mindfulness"' },
-  { id: "selfhelp",   label: "🌿 Self-help",               kind: "non", match: /self-help|personal development|self-actualization|conduct of life|success/i, q: 'subject:"Self-help techniques"' },
-  { id: "memoir",     label: "🪞 Memoir",                  kind: "non", match: /memoir|autobiograph/i, q: 'subject:"Biography & Autobiography"' },
-  { id: "nature",     label: "🍃 Nature writing",          kind: "non", match: /^nature$|natural history/i, q: 'subject:"Nature" AND subject:"Essays"' },
-  { id: "psychology", label: "💭 Psychology",              kind: "non", match: /^psychology$|psychology, applied|popular psychology/i, q: 'subject:"Psychology"' },
-  { id: "literary",   label: "📖 Literary fiction",        kind: "fic", match: /fiction, literary|literary fiction|psychological fiction|domestic fiction/i, q: 'subject:"Psychological fiction"' },
-  { id: "translated", label: "🌍 Translated fiction",      kind: "fic", match: null, q: 'subject:"Translations into English" AND subject:"Fiction"' }
-];
-// Big genres that shouldn't sneak in unless your book is one of them
-const STRONG = new Set(["mystery", "thriller", "fantasy", "scifi", "romance"]);
-const SKIP_ALWAYS = /juvenile|picture book|children|manga|comic|graphic novel|cookbook|cooking/i;
-const LATIN = /^[\u0000-ɏ -⁯\s]*$/;
-const genresOf = subjects => GENRES.filter(g => g.match && (subjects || []).some(s => g.match.test(s)));
-// The first author is the real one (the others are often translators). If their name isn't in
-// Latin letters (for example Japanese script), use the most common Latin spelling from Open Library's other names.
-function displayAuthor(d) {
-  const first = (d.author_name || [])[0] || "";
-  if (!first || LATIN.test(first)) return first;
-  const groups = {};
-  (d.author_alternative_name || []).filter(n => /^[A-Za-z\u00C0-\u017F .'-]+$/.test(n) && n !== n.toUpperCase()).forEach(n => {
-    const k = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s.]+/).filter(Boolean).sort().join(" ");
-    (groups[k] = groups[k] || []).push(n);
-  });
-  const best = Object.values(groups).sort((a, b) => b.length - a.length)[0];
-  // Prefer a normal spelling ("Haruki Murakami") over "MURAKAMI Haruki"
-  return best ? (best.find(n => !/\b[A-Z]{2,}\b/.test(n) && !/(^|\s)[a-z]/.test(n)) || best.find(n => !/\b[A-Z]{2,}\b/.test(n)) || best[0]) : first;
+  renderChips();
 }
-const isFiction = subjects => (subjects || []).some(s => /fiction|novel|stories/i.test(s));
-// "The Brain That Changes Itself" and "Brain That Changes Itself, The" are the same book
-const titleKey = t => (t || "").toLowerCase().split(/[:(\[]/)[0].match(/[a-z0-9]+|[^\x00-\x7f]/g)?.filter(w => !/^(the|a|an)$/.test(w)).sort().join(" ") || "";
+renderAsk();
 
-let bookGenres = [];   // categories found in the chosen book's subjects
-function fillCategories() {
-  bookGenres = chosen ? genresOf(chosen.subject) : [];
-  const fromBook = bookGenres.filter(g => g.id !== "translated");
-  const rest = GENRES.filter(g => !fromBook.includes(g));
-  $("cat").innerHTML =
-    (fromBook.length ? `<optgroup label="Like your book">${fromBook.map(g => `<option value="${g.id}">${g.label}</option>`).join("")}</optgroup>` : "") +
-    `<optgroup label="${fromBook.length ? "Or try something else" : "All categories"}">${rest.map(g => `<option value="${g.id}">${g.label}</option>`).join("")}</optgroup>`;
-  if (!fromBook.length) $("cat").value = "literary";
-  $("catNote").textContent = !chosen ? "Pick your book in Step 1 and we'll suggest categories that match it."
-    : fromBook.length ? `Your book is tagged ${fromBook.slice(0, 3).map(g => g.label.replace(/^\S+\s/, "")).join(", ")} on Open Library.`
-    : "We couldn't tell this book's genre, so pick the kind of book you want next.";
+// Your taste comes from My Log: books you rated 8+ (with your three words).
+// Every book already in My Log is skipped, so Discover never suggests a book you have.
+function tasteFromLog() {
+  const log = loadLog().filter(e => e.book && e.book.title);
+  const liked = log.filter(e => e.status === "finished" && (e.rating || 0) >= 8)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8)
+    .map(e => ({ title: e.book.title, author: e.book.author || "", rating: e.rating, words: e.adjectives.slice(0, 3) }));
+  return { log, liked, exclude: log.map(e => e.book.title).slice(0, 80) };
 }
-fillCategories();
-// When a book has no subjects on Open Library, borrow them from the author's other books
-async function pickBook(b) {
-  fillCategories();
-  if (offline || (b.subject || []).length || !(b.author_key || [])[0]) return;
-  try {
-    const others = await olSearch({ q: "author_key:" + b.author_key[0], limit: 8, sort: "readinglog" });
-    if (chosen !== b) return;                       // the user picked another book meanwhile
-    chosen = { ...b, subject: [...new Set(others.flatMap(d => d.subject || []))].slice(0, 80) };
-    fillCategories();
-  } catch (e) {}
+const inLog = (log, title, key) => log.some(e => (key && e.book.key === key) || titleKey(e.book.title) === titleKey(title));
+function showTasteNote() {
+  const { log, liked } = tasteFromLog();
+  $("dTaste").textContent = log.length
+    ? `We also use the ${liked.length} book${liked.length === 1 ? "" : "s"} you rated 8+ in My Log, and skip the ${log.length} already there.`
+    : "Tip: rate books in My Log and Discover learns your taste.";
 }
+setTimeout(showTasteNote, 0);   // after My Log (and the demo shelf) has loaded
 
-// Open Library often lists a book under its original title (Japanese script, or Cien años de soledad).
-// Look through its editions for the English title; no English edition = skip the book.
-const englishCache = new Map();
-async function englishTitle(doc) {
-  if (!doc.key) return doc.title;
-  if (englishCache.has(doc.key)) return englishCache.get(doc.key);
-  let title = null;
-  try {
-    const res = await fetch(`https://openlibrary.org${doc.key}/editions.json?limit=100&fields=title,languages`);
-    const counts = {};
-    ((await res.json()).entries || []).forEach(e => {
-      if ((e.languages || []).some(l => l.key === "/languages/eng") && LATIN.test(e.title || "")) counts[e.title] = (counts[e.title] || 0) + 1;
-    });
-    title = counts[doc.title] ? doc.title : Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-  } catch (e) { title = LATIN.test(doc.title || "") ? doc.title : null; }
-  englishCache.set(doc.key, title);
-  return title;
+function readAsk() {
+  return {
+    category: $("dCat").value,
+    themes: ask.themes.slice(),
+    note: $("dNote").value.trim().slice(0, 150),
+    length: ask.length,
+    recent: $("dRecent").checked,
+    author: $("dAuthor").value.trim().slice(0, 100)
+  };
 }
-
-// More readers and a higher rating = ranked higher
-function quality(b) {
-  const rated = (b.ratings_count || 0) >= 5 ? (b.ratings_average - 3) * 1.5 : 0;
-  return rated + Math.log10((b.readinglog_count || 0) + 1);
+// Does a book fit the length and date the reader asked for? (unknown = keep it)
+function fits(req, year, pages) {
+  if (req.recent && year && year < RECENT_FROM) return false;
+  const len = LENGTHS.find(l => l.id === req.length);
+  if (len && len.max && pages && (pages < len.min || pages > len.max)) return false;
+  return true;
 }
 
 // ---------- The AI step ----------
-// Sends the shortlist to our own backend (/api/recommend on Vercel). The backend holds the
-// secret AI key and asks the model to pick the best 6. Returns null if anything goes wrong,
-// so the app falls back to the rule-based order.
-const POOL_SIZE = 20;
-async function askAI(pool, cat) {
-  // Use the English title, and find the reader's own log entry for this book (for their feeling words)
-  const lovedTitle = (chosen.key ? await englishTitle(chosen) : null) || chosen.title;
-  const isLoved = e => e.book && (sameBook(e.book, bookFrom(chosen)) || titleKey(e.book.title) === titleKey(lovedTitle));
-  const entry = loadLog().find(isLoved);
-  const feelings = entry ? entry.adjectives.slice(0, 3) : [];
-  const alsoLoved = loadLog()
-    .filter(e => e.book && (e.rating || 0) >= 8 && !isLoved(e))
-    .slice(0, 5).map(e => ({ title: e.book.title, author: e.book.author }));
-  const body = {
-    loved: { title: lovedTitle, author: displayAuthor(chosen) },
-    category: cat.label.replace(/^\S+\s/, ""),
-    feelings, alsoLoved,
-    candidates: pool.map(({ b, group }) => ({
-      title: b.title, author: (b.author_name || [])[0] || "", year: b.first_publish_year || 0,
-      subjects: (b.subject || []).filter(s => !GENERIC.test(s)).slice(0, 6),
-      readers: b.readinglog_count || 0,
-      rating: (b.ratings_count || 0) >= 5 ? b.ratings_average : 0,
-      group
-    }))
-  };
+// Sends the request to our own backend (/api/recommend on Vercel). The backend holds the
+// secret AI key and asks the model for 10 real books. Returns null if anything goes wrong,
+// so the app falls back to a plain Open Library search.
+async function askAI(req, taste) {
+  const body = { ...req, liked: taste.liked, exclude: taste.exclude, labels: PRESET_LABELS };
   const timer = new AbortController();
   const stop = setTimeout(() => timer.abort(), 30000);
   try {
@@ -964,154 +882,142 @@ async function askAI(pool, cat) {
     });
     if (!r.ok) { track("ai_failed", { status: r.status }); return null; }
     const data = await r.json();
-    const picks = (data.picks || []).filter(p => pool[p.index]);
-    if (picks.length < 3) { track("ai_failed", { status: "too_few_picks" }); return null; }
-    return { ...data, picks, usedFeelings: feelings.length > 0, lovedTitle };
+    if (!Array.isArray(data.picks) || !data.picks.length) { track("ai_failed", { status: "no_picks" }); return null; }
+    return data;
   } catch (e) {
     track("ai_failed", { status: e.name === "AbortError" ? "timeout" : "network" });
     return null;
   } finally { clearTimeout(stop); }
 }
 
-// ---------- Step 3: recommend ----------
-// Order: 1) more by the same author  2) other authors in the same genre
-//        3) books in the category you picked. Inside each group: most-read and best-rated first.
-$("recBtn").onclick = async () => {
-  if (!chosen) {
-    const q = $("q").value.trim();
-    if (!q) { alertBox("Add a book in Step 1 first."); return; }
-    chosen = { title: q, author_name: [], subject: [] };
+// Check one AI suggestion on Open Library. Returns the matching book, null if it isn't
+// there (made up, or a wrong title), or undefined if Open Library can't be reached.
+const words = t => (t || "").toLowerCase().split(/[:(]/)[0].match(/[a-z0-9]+/g)?.filter(w => !/^(the|a|an|of|and)$/.test(w)) || [];
+async function findOnOpenLibrary(p) {
+  let docs;
+  try { docs = await olSearch({ title: p.title, author: p.author, limit: 5 }); }
+  catch (e) { return undefined; }
+  if (!docs.length) { try { docs = await olSearch({ q: `${p.title} ${p.author}`, limit: 5 }); } catch (e) { return undefined; } }
+  const want = words(p.title);
+  // Same title (at least half the words match), or the original-language edition of a translated book
+  return docs.find(d => {
+    const have = words(d.title);
+    if (!LATIN.test(d.title || "")) return true;
+    return want.length && want.filter(w => have.includes(w)).length / want.length >= 0.5;
+  }) || null;
+}
+
+// If the AI is not available: search Open Library by the subjects of the labels you picked
+async function ruleBasedPicks(req, log) {
+  const subjects = [req.category, ...req.themes].map(l => SUBJECT_OF.get(l)).filter(Boolean);
+  const dates = req.recent ? ` AND first_publish_year:[${RECENT_FROM} TO ${THIS_YEAR}]` : "";
+  const tries = [
+    subjects.slice(0, 3).join(" AND "),
+    subjects.slice(0, 2).join(" AND "),
+    subjects.slice(0, 1).join(""),
+    subjects.length ? "" : 'subject:"Psychological fiction"'
+  ].filter(q => q.trim());
+  const found = [];
+  if (req.author) found.push(...await olSearch({ author: req.author, limit: 20, sort: "readinglog", lang: "en" }).catch(() => []));
+  for (const q of tries) {
+    if (found.length >= 40) break;
+    found.push(...await olSearch({ q: q + dates, limit: 60, sort: "readinglog", lang: "en" }).catch(() => []));
   }
+  const kids = /children|juvenile|picture book/i.test(req.note);
+  const authors = new Set(), titles = new Set(), out = [];
+  for (const d of found) {
+    const a = displayAuthor(d), k = titleKey(d.title);
+    if (!d.title || !LATIN.test(d.title) || titles.has(k) || authors.has(a)) continue;
+    if ((d.readinglog_count || 0) < 10) continue;
+    if (!kids && (d.subject || []).some(s => SKIP_ALWAYS.test(s))) continue;
+    if (inLog(log, d.title, d.key) || !fits(req, d.first_publish_year, d.number_of_pages_median)) continue;
+    titles.add(k); authors.add(a);
+    const has = l => { const sub = (SUBJECT_OF.get(l) || "").split('"')[1] || ""; return (d.subject || []).some(x => x.toLowerCase().includes(sub.toLowerCase().split(" (")[0])); };
+    out.push({ b: { ...d, author_name: [a], pages: d.number_of_pages_median || 0 }, labels: [req.category, ...req.themes].filter(l => l && has(l)).slice(0, 3) });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+$("recBtn").onclick = async () => {
+  const req = readAsk();
+  const taste = tasteFromLog();
   $("recBtn").disabled = true;
   $("step3").classList.remove("hidden");
   $("recs").innerHTML = "";
-  $("recNote").textContent = "Finding your next books…";
+  $("recNote").textContent = "Asking the AI for books that fit…";
+  $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
   const startedAt = performance.now();
+  track("recommendations_requested", {
+    category: req.category, themes: req.themes, has_own_words: !!req.note, length: req.length,
+    recent_only: req.recent, has_author: !!req.author, liked_books: taste.liked.length
+  });
 
-  // Some books have no subjects on Open Library; borrow them from the author's other books
-  const author = displayAuthor(chosen);
-  const authorKey = (chosen.author_key || [])[0] || "";
-  const sameAuthor = d => authorKey ? (d.author_key || [])[0] === authorKey : displayAuthor(d) === author;
-  const cat = GENRES.find(g => g.id === $("cat").value) || GENRES.find(g => g.id === "literary");
-  const kind = bookGenres.some(g => g.kind === "non") && !isFiction(chosen.subject) ? "non" : "fic";
-  const mine = bookGenres.filter(g => g.kind === kind && g.id !== "translated");
-  const myIds = new Set(mine.map(g => g.id));
-  const mySubjects = new Set((chosen.subject || []).map(s => s.toLowerCase()).filter(s => !GENERIC.test(s)));
-  const bookIsKids = (chosen.subject || []).some(s => SKIP_ALWAYS.test(s));
-  track("recommendations_requested", { book: chosen.title, category: cat.id, book_genres: mine.map(g => g.id) });
-
-  const seen = new Set([titleKey(chosen.title)]);
-  const usedAuthors = new Set();
-  const picks = [];
-  const search = q => olSearch({ q, limit: 80, sort: "readinglog", lang: "en" }).catch(() => []);
-
-  // Score and pick up to n books from a list of search results
-  async function take(docs, group, n, opts) {
-    const ranked = [];
-    for (const d of docs) {
-      const subj = d.subject || [];
-      const a = displayAuthor(d);
-      if (!d.title || seen.has(titleKey(d.title))) continue;
-      if (d.language && !d.language.includes("eng")) continue;               // no English edition at all
-      if ((d.readinglog_count || 0) < (opts.sameAuthor ? 3 : 10)) continue;    // almost nobody has read it
-      if (!bookIsKids && subj.some(s => SKIP_ALWAYS.test(s))) continue;
-      if (opts.sameAuthor ? !sameAuthor(d) : (sameAuthor(d) || usedAuthors.has(a))) continue;
-      if (opts.kind === "fic" && !isFiction(subj)) continue;
-      if (opts.kind === "non" && isFiction(subj)) continue;
-      const theirs = genresOf(subj);
-      const shared = theirs.filter(g => myIds.has(g.id)).length;
-      const sharedTags = subj.filter(s => mySubjects.has(s.toLowerCase())).length;
-      const offGenre = theirs.some(g => STRONG.has(g.id) && !myIds.has(g.id) && g.id !== cat.id) ? 3 : 0;
-      ranked.push({ d, a, score: shared * 2 + Math.min(sharedTags, 4) * 0.5 + quality(d) - offGenre });
-    }
-    ranked.sort((x, y) => y.score - x.score);
-    await Promise.all(ranked.slice(0, n + 4).map(r => englishTitle(r.d)));   // look titles up in parallel
-    let added = 0;
-    for (const r of ranked) {
-      if (added >= n) break;
-      if (!opts.sameAuthor && usedAuthors.has(r.a)) continue;
-      const title = await englishTitle(r.d);
-      if (!title || seen.has(titleKey(title))) continue;
-      seen.add(titleKey(title)); seen.add(titleKey(r.d.title));
-      if (!opts.sameAuthor) usedAuthors.add(r.a);
-      picks.push({ b: { ...r.d, title, author_name: [opts.sameAuthor ? author : r.a] }, group });
-      added++;
-    }
-  }
-
-  if (!offline) {
-    try {
-      const [byAuthor, sameGenre, inCategory] = await Promise.all([
-        authorKey ? search("author_key:" + authorKey) : author ? olSearch({ author, limit: 40, sort: "readinglog", lang: "en" }).catch(() => []) : [],
-        mine.length ? search(mine.slice(0, 2).map(g => g.q).join(" AND ")) : [],
-        // Mix the category with your book's own genre so "Fantasy" doesn't just mean Harry Potter
-        (() => { const other = mine.find(g => g.id !== cat.id && g.kind === cat.kind); return search(cat.q + (other ? " AND " + other.q : "")); })()
-      ]);
-      const genreDocs = sameGenre.length >= 10 || !mine.length ? sameGenre : [...sameGenre, ...await search(mine[0].q)];
-      const catDocs = inCategory.length >= 10 ? inCategory : [...inCategory, ...await search(cat.q)];
-      // Build a shortlist of up to 20 books; the AI picks the best 6 from it
-      await take(byAuthor, author ? "More by " + author : "", 4, { sameAuthor: true });
-      if (mine.length) await take(genreDocs, `Other ${mine[0].label.replace(/^\S+\s/, "")} authors`, 6, { kind });
-      await take(catDocs, `More ${cat.label.replace(/^\S+\s/, "")}`, POOL_SIZE - picks.length, { kind: cat.kind });
-    } catch (e) { offline = true; }
-  }
-  if (offline || !picks.length && !navigator.onLine) {
-    offline = true;
-    SAMPLE.filter(b => !seen.has(titleKey(b.title))).slice(0, 6).forEach(b => picks.push({ b, group: "From the offline sample shelf" }));
-  }
-
-  // Ask the AI to choose. If it fails, use the rule order (2 same author, 2 same genre, then category).
-  const pool = picks.slice();
-  picks.length = 0;
-  let ai = null;
-  if (!offline && pool.length >= 3) {
-    $("recNote").textContent = `Found ${pool.length} matches. Asking the AI to pick the best ones for you…`;
-    ai = await askAI(pool, cat);
-  }
+  // 1) The AI suggests 10 books. 2) We check each one on Open Library (in parallel):
+  //    drop books that don't exist, books already in My Log, and books with the wrong length or date.
+  let picks = [], nearly = [], stretched = 0, ai = await askAI(req, taste), dropped = { not_found: 0, in_log: 0, wrong_fit: 0 };
   if (ai) {
-    ai.picks.forEach(p => picks.push({ ...pool[p.index], why: p.why }));
-  } else {
-    const groups = [...new Set(pool.map(p => p.group))];
-    const authorPart = pool.filter(p => p.group.startsWith("More by ")).slice(0, 2);
-    const genrePart = pool.filter(p => p.group.startsWith("Other ")).slice(0, 2);
-    const rest = pool.filter(p => !p.group.startsWith("More by ") && !p.group.startsWith("Other "));
-    const ruleOrder = [...authorPart, ...genrePart, ...rest, ...pool];
-    ruleOrder.forEach(p => { if (picks.length < 6 && !picks.includes(p)) picks.push(p); });
-    const order = new Map(groups.map((g, i) => [g, i]));
-    picks.sort((x, y) => order.get(x.group) - order.get(y.group));
+    $("recNote").textContent = `The AI suggested ${ai.picks.length} books. Checking each one on Open Library…`;
+    const checked = await Promise.all(ai.picks.map(findOnOpenLibrary));
+    ai.picks.forEach((p, i) => {
+      const d = checked[i];
+      if (d === null) { dropped.not_found++; return; }
+      const b = { ...(d || {}), title: p.title, author_name: [p.author], first_publish_year: p.year || (d && d.first_publish_year) || 0,
+                  pages: (d && d.number_of_pages_median) || p.pages || 0 };
+      if (inLog(taste.log, p.title, d && d.key)) { dropped.in_log++; return; }
+      const pick = { b, why: p.why, labels: p.labels || [] };
+      if (!fits(req, b.first_publish_year, b.pages)) { dropped.wrong_fit++; nearly.push(pick); return; }
+      if (picks.length < 6) picks.push(pick);
+    });
+    // Fewer than 3 fit the length/date exactly: add the closest real ones so the AI answer isn't wasted
+    stretched = Math.max(0, Math.min(3 - picks.length, nearly.length));
+    picks.push(...nearly.slice(0, stretched));
+    if (picks.length < 3) ai = null;      // too few real books: use the plain search instead
+  }
+  if (!ai) {
+    picks = [];
+    try { picks = await ruleBasedPicks(req, taste.log); offline = false; }
+    catch (e) { offline = true; }
+    if (!picks.length && !navigator.onLine) offline = true;
+    if (offline) picks = SAMPLE.filter(b => !inLog(taste.log, b.title)).slice(0, 6).map(b => ({ b, labels: [] }));
   }
 
-  let lastGroup = null;
-  picks.forEach(({ b, group, why }, i) => {
-    if (ai) group = i === 0 ? "Picked for you by AI" : lastGroup;
-    if (group !== lastGroup) {
-      lastGroup = group;
-      const h = document.createElement("div");
-      h.className = "rec-group";
-      h.textContent = group;
-      $("recs").appendChild(h);
-    }
+  if (picks.length) {
+    const h = document.createElement("div");
+    h.className = "rec-group";
+    h.textContent = ai ? "Picked for you by AI" : offline ? "From the offline sample shelf" : "Popular on Open Library";
+    $("recs").appendChild(h);
+  }
+  picks.forEach(({ b, why, labels }, i) => {
     const readers = b.readinglog_count || 0;
     const rating = (b.ratings_count || 0) >= 5 ? `${b.ratings_average.toFixed(1)}★ from ${b.ratings_count} ratings · ` : "";
+    const facts = [displayAuthor(b), b.first_publish_year, b.pages ? `${b.pages} pages` : ""].filter(Boolean).join(" · ");
     const el = document.createElement("div");
     el.className = "book";
     el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3>
-      <div class="by">${esc((b.author_name || []).join(", "))}${b.first_publish_year ? " · " + b.first_publish_year : ""}</div>
+      <div class="by">${esc(facts)}</div>
       ${why ? `<p class="ai-why">${esc(why)}</p>` : ""}
-      <div class="why">${genresOf(b.subject).filter(g => g.id === cat.id || myIds.has(g.id)).slice(0, 3).map(g => `<span class="chip">${esc(g.label)}</span>`).join("")}</div>
-      <div class="note">${b.sample ? "From the offline sample shelf" : `${rating}${readers.toLocaleString("en-US")} readers on Open Library`}</div>
+      <div class="why">${labels.map(l => `<span class="chip">${esc(l)}</span>`).join("")}</div>
+      <div class="note">${b.sample ? "From the offline sample shelf" : readers ? `${rating}${readers.toLocaleString("en-US")} readers on Open Library` : "Found on Open Library"}</div>
       <div class="votes">Good pick for you?
         <button class="vote" data-rating="love" title="Love it" aria-label="Love it">❤️</button>
         <button class="vote" data-rating="maybe" title="Maybe" aria-label="Maybe">😐</button>
         <button class="vote" data-rating="no" title="Not for me" aria-label="Not for me">👎</button>
         <span class="vote-msg"></span></div>
-      <button class="secondary small want-btn">+ Want to read</button></div>`;
-    const wantBtn = el.querySelector(".want-btn");
-    if (findEntryByBook(bookFrom(b))) { wantBtn.textContent = "✓ In My Log"; wantBtn.disabled = true; }
-    wantBtn.onclick = () => {
-      saveEntry({ ...blankEntry(), book: bookFrom(b), status: "want" }, "recommendation");
-      wantBtn.textContent = "✓ In My Log"; wantBtn.disabled = true;
-    };
+      <div class="rec-actions">
+        <button class="secondary small" data-status="want">+ Want to read</button>
+        <button class="secondary small" data-status="finished">✓ Already read it</button>
+      </div></div>`;
+    // Save to My Log with the same labels shown on the card
+    const saveBtns = [...el.querySelectorAll(".rec-actions button")];
+    saveBtns.forEach(btn => btn.onclick = () => {
+      const status = btn.dataset.status;
+      saveEntry({ ...blankEntry(), book: bookFrom(b), status, labels }, status === "want" ? "recommendation" : "recommendation_already_read");
+      saveBtns.forEach(x => x.disabled = true);
+      btn.textContent = status === "want" ? "✓ In To read" : "✓ In Finished";
+      track("recommendation_saved", { status, title: b.title, position: i + 1, ai_used: !!ai });
+      showTasteNote();
+    });
     el.querySelectorAll("button.vote").forEach(btn => {
       btn.onclick = () => {
         if (btn.classList.contains("on")) return;
@@ -1119,29 +1025,27 @@ $("recBtn").onclick = async () => {
         btn.classList.add("on");
         const r = btn.dataset.rating;
         el.querySelector(".vote-msg").textContent = { love: "Thanks! Glad it fits.", maybe: "Got it, maybe.", no: "Thanks, noted." }[r];
-        track("recommendation_rated", { rating: r, title: b.title, author: (b.author_name || [])[0] || "", position: i + 1, group, category: cat.id, source_book: chosen.title, offline_mode: offline, ai_used: !!ai });
+        track("recommendation_rated", { rating: r, title: b.title, author: displayAuthor(b), position: i + 1, category: req.category, themes: req.themes, offline_mode: offline, ai_used: !!ai });
       };
     });
     $("recs").appendChild(el);
   });
   track("recommendations_shown", {
-    count: picks.length, offline_mode: offline, category: cat.id,
-    pool_size: pool.length, ai_used: !!ai, ai_model: ai ? ai.model : "", ai_tokens: ai ? ai.tokens : 0,
+    count: picks.length, offline_mode: offline, category: req.category, themes: req.themes,
+    ai_used: !!ai, ai_suggested: ai ? ai.picks.length : 0, ai_model: ai ? ai.model : "", ai_tokens: ai ? ai.tokens : 0,
     ai_cost_usd: ai ? ai.cost : 0, ai_seconds: ai ? Math.round(ai.ms / 100) / 10 : 0,
-    same_author: picks.filter(p => p.group.startsWith("More by")).length,
+    dropped_not_found: dropped.not_found, dropped_in_log: dropped.in_log, dropped_wrong_fit: dropped.wrong_fit,
     seconds: Math.round((performance.now() - startedAt) / 100) / 10,
     titles: picks.map(p => p.b.title)
   });
+  const skipped = dropped.in_log ? ` Skipped ${dropped.in_log} already in My Log.` : "";
   $("recNote").textContent = picks.length
     ? (offline ? "Offline mode: these come from a small hand-picked sample shelf."
-      : ai ? `The AI read ${pool.length} matches from Open Library and picked these for you${ai.usedFeelings ? `, using the words you wrote about ${ai.lovedTitle}` : ""}.`
-      : "Data: Open Library. Ranked by how many readers logged each book and how they rated it. (AI picks are not available right now.)")
-    : "No matches yet. Try a different category, or search your book with title + author.";
-  $("saveToLogBtn").textContent = findEntryByBook(bookFrom(chosen)) ? "Open in My Log" : "+ Add to My Log";
+      : ai ? `The AI suggested these, and each one was checked on Open Library.${skipped}${stretched ? ` ${stretched} ${stretched === 1 ? "is" : "are"} a bit longer or older than you asked.` : ""}`
+      : "AI picks are not available right now, so these are popular Open Library books with your labels.")
+    : "No matches yet. Try fewer choices, or a different length.";
   $("recBtn").disabled = false;
 };
-
-function alertBox(msg) { $("searchNote").textContent = msg; }
 
 // ---------- Phone frame: clock + bottom sheets ----------
 const tickClock = () => { $("clock").textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, ""); };
@@ -1189,11 +1093,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeTopSh
 const LOG_KEY = "hiddenShelf.log.v1";
 const CUSTOM_LABELS_KEY = "hiddenShelf.labels.v1";
 const STATUS = { finished: "Finished", reading: "Reading", want: "To read" };
-const PRESET_LABELS = [
-  "💕 Romance", "🔍 Mystery", "🐉 Fantasy", "🚀 Sci-fi", "📜 History", "🧠 Psychology",
-  "🌱 Self-growth", "💼 Business", "💅🏻 Fashion", "🎨 Art & design", "🍳 Food", "✈️ Travel",
-  "👨‍👩‍👧 Family", "💔 Grief & healing", "😂 Humor", "🖋️ Poetry", "💭 Philosophy", "🌍 Translated lit"
-];
+// PRESET_LABELS (the shared label list) is defined at the top, next to Discover
 // The emoji scale that explains each 1-10 score
 function scoreInfo(n) {
   if (!n) return null;
@@ -1312,6 +1212,7 @@ function showView(name) {
   document.querySelectorAll("button.tab").forEach(t => t.classList.toggle("on", t.dataset.view === name));
   Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
   if (name === "log") { renderProfile(); renderLog(); }
+  if (name === "discover") showTasteNote();
   if (name === "explore") renderExplore();
   if (name === "club") renderClubs();
   $("content").scrollTop = 0;
@@ -1550,9 +1451,17 @@ function setScore(n) {
 
 function renderLabelOpts() {
   const custom = loadJSON(CUSTOM_LABELS_KEY, []);
-  const all = [...new Set([...PRESET_LABELS, ...custom, ...editing.labels])];
+  const yours = [...new Set([...custom, ...editing.labels])].filter(l => !PRESET_LABELS.includes(l));
   $("eLabelOpts").innerHTML = "";
-  all.forEach(l => {
+  const group = (name, items) => {
+    if (!items.length) return;
+    const h = document.createElement("div");
+    h.className = "label-group"; h.textContent = name;
+    $("eLabelOpts").appendChild(h);
+    items.forEach(addOpt);
+  };
+  group("Category", GENRE_NAMES); group("Themes", THEME_NAMES); group("Yours", yours);
+  function addOpt(l) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "label-opt" + (editing.labels.includes(l) ? " on" : "");
@@ -1562,7 +1471,7 @@ function renderLabelOpts() {
       renderLabelOpts();
     };
     $("eLabelOpts").appendChild(b);
-  });
+  }
 }
 $("eAddLabel").onclick = () => {
   const l = $("eCustomLabel").value.trim().replace(/\s+/g, " ");
@@ -1609,8 +1518,17 @@ function openEditor(entry, source) {
   syncReflect();
   openSheet("entryDialog");
 }
-// The reflection (three words, a moment, what it changed) belongs to books you finished
-function syncReflect() { $("eReflect").classList.toggle("hidden", $("eStatus").value !== "finished"); }
+// What each shelf asks for:
+//   To read  -> just labels
+//   Reading  -> labels + quotes
+//   Finished -> date, rating, labels, reflection, quotes
+function syncReflect() {
+  const st = $("eStatus").value;
+  $("eDateBox").classList.toggle("hidden", st !== "finished");
+  $("eRatingBox").classList.toggle("hidden", st !== "finished");
+  $("eReflect").classList.toggle("hidden", st !== "finished");
+  $("eQuoteBox").classList.toggle("hidden", st === "want");
+}
 $("eStatus").addEventListener("change", syncReflect);
 $("addEntryBtn").onclick = () => openEditor({ status: logTab }, "tabbar_add");
 $("addBookBtn").onclick = () => openEditor({ status: logTab }, "shelf_add");
@@ -1652,8 +1570,8 @@ $("eSave").onclick = () => {
   const saved = saveEntry({
     id: editing.id, book,
     status: $("eStatus").value,
-    dateFinished: $("eDate").value,
-    rating: editing.rating,
+    dateFinished: $("eStatus").value === "finished" ? $("eDate").value : "",
+    rating: $("eStatus").value === "finished" ? editing.rating : null,
     labels: editing.labels,
     // Only finished books keep a reflection (an old one is kept if you move a book back)
     adjectives: ["eA1", "eA2", "eA3"].map(id => $(id).value.trim()).filter(Boolean),
@@ -1720,14 +1638,6 @@ $("pSave").onclick = async () => {
   track("profile_updated", { has_name: !!next.name, has_bio: !!next.bio, has_photo: next.hasPhoto });
   closeSheet("profileDialog");
   renderProfile();
-};
-
-// From Discover: save the book you reflected on, with your reflection already filled in
-$("saveToLogBtn").onclick = () => {
-  if (!chosen) return;
-  const book = bookFrom(chosen);
-  const existing = findEntryByBook(book);
-  openEditor(existing || { book, status: "finished" }, "discover_reflection");
 };
 
 // =====================================================================
