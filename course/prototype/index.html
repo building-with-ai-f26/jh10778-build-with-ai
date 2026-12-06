@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hidden Shelf · Prototype</title>
+  <!-- PostHog analytics (project token is public by design; it can only send events) -->
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_yGymVPD8cHKTnUNBhJNmWeUQJv9rU7jDUyzgmwPkua3Z', {
+      api_host: 'https://us.i.posthog.com',
+      person_profiles: 'identified_only'
+    });
+  </script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Light theme: white pages, green vines, brown wood lines ---------- */
+  :root {
+    --bg:#fbf9f4; --wood:#8a5a3b; --wood-2:#b08660; --card:#ffffff; --card-2:#ffffff;
+    --ink:#2b2119; --muted:#7d6a58; --line:#e3d5c3; --brown-line:#b08660; --accent:#4f7a3a; --accent-2:#6e9a55; --on-accent:#ffffff;
+    --chip:#e9f1e1; --chip-ink:#3c5a2b; --input:#fdfbf7; --danger:#b5543c;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink); line-height:1.55;
+    font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
+    background-color: #f1ebe1;
+  }
+  .sans { font-family: -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- iPhone frame (desktop) ---------- */
+  body { display:flex; align-items:center; justify-content:center; padding: 24px 0; overflow-x: hidden; }
+  .phone {
+    /* iPhone 15 screen is 390 x 844; shrink to fit short laptop windows */
+    --w: 390px;   /* real iPhone 15 size; JS shrinks the whole phone to fit the window */
+    position: relative; width: calc(var(--w) + 24px); aspect-ratio: 414 / 868;
+    padding: 12px; border-radius: 62px;
+    background: linear-gradient(145deg, #3b3632, #141210 60%, #2a2622);
+    box-shadow: 0 0 0 2px #514a44, 0 30px 60px rgba(60,40,20,.28), inset 0 0 3px rgba(255,255,255,.25);
+  }
+  .phone::before, .phone::after { content:""; position:absolute; width: 4px; border-radius: 2px; background: #2c2824; }
+  .phone::before { left: -4px; top: 18%; height: 7%; box-shadow: 0 calc(var(--w) * .22) 0 #2c2824; }   /* volume buttons */
+  .phone::after { right: -4px; top: 24%; height: 11%; }                                               /* side button */
+  .screen {
+    container: screen / inline-size;
+    position: relative; width: 100%; height: 100%; border-radius: 50px; overflow: hidden;
+    display:flex; flex-direction: column;
+    background-color: var(--bg);
+  }
+  .statusbar { position: relative; flex: none; height: 54px; display:flex; align-items:center; justify-content: space-between; padding: 6px 28px 0 36px; font: 600 16px -apple-system, "SF Pro Text", "Segoe UI", sans-serif; color: var(--ink); z-index: 5; }
+  .island { position:absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; border-radius: 20px; background: #000; }
+  .status-icons { display:flex; align-items:center; gap: 6px; }
+  .content { flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .content::-webkit-scrollbar { display:none; }
+  .tabbar { flex: none; display:flex; justify-content: space-around; align-items: flex-start; padding: 7px 6px 28px; background: rgba(255,255,255,.97); border-top: 1.5px solid var(--brown-line); z-index: 5; }
+  button.tab { flex: 1; display:flex; flex-direction: column; align-items:center; gap: 3px; background: transparent; color: var(--muted); margin: 0; padding: 4px 0; border-radius: 10px; font: 500 10px -apple-system, "Segoe UI", sans-serif; }
+  button.tab .icon { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .5; }
+  button.tab.on { color: var(--accent); }
+  button.tab.on .icon { filter: none; opacity: 1; }
+  .home-indicator { position:absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(43,33,25,.85); z-index: 30; pointer-events:none; }
+
+  .wrap { position:relative; padding: 0 16px 28px; }
+  .garland { display:block; width: calc(100% + 32px); margin: -12px -16px 0; height:auto; overflow: visible; }
+  .side-vine { position: fixed; top: 0; width: 120px; height: 100vh; pointer-events:none; display:none; }
+  .side-vine.left { left: 0; } .side-vine.right { right: 0; transform: scaleX(-1); }
+  @media (min-width: 760px) { .side-vine { display:block; } }
+
+  /* On a real phone (touch screen): no fake frame, the app fills the screen.
+     On a computer the iPhone frame always shows, shrinking to fit the window. */
+  @media (max-width: 500px) and (pointer: coarse) {
+    body { padding: 0; display:block; }
+    .phone { width: 100%; height: 100dvh; aspect-ratio: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+    .phone::before, .phone::after, .statusbar, .home-indicator { display:none; }
+    .screen { border-radius: 0; padding-top: env(safe-area-inset-top); }
+    .tabbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  }
+
+  /* ---------- Type & spacing, sized for a phone ---------- */
+  .screen { font-size: 14px; line-height: 1.5; }
+  .appbar { flex: none; height: 38px; display:flex; align-items:center; justify-content: space-between; padding: 0 16px; z-index: 6; }
+  .brand { font: 700 15px "Space Grotesk", -apple-system, "Segoe UI", sans-serif; color: var(--ink); letter-spacing: -.01em; display:flex; align-items:center; gap: 6px; }
+  .brand svg { display:block; }
+  .appbar { border-bottom: 1px solid var(--line); }
+  .appbar-hint { font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .page-title { font: 700 21px "Space Grotesk", -apple-system, "Segoe UI", sans-serif; letter-spacing: -.01em; margin: 0 0 2px; }
+  .page-sub { color: var(--muted); margin: 0 0 14px; font-size: 13px; font-style: italic; }
+  .card { background: var(--card); border:1px solid var(--line); border-top: 2px solid var(--accent-2); border-radius: 14px; padding: 16px 14px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(90,60,30,.07); }
+  .step { font: 600 10.5px/1 -apple-system, "Segoe UI", sans-serif; letter-spacing:.1em; text-transform:uppercase; color: var(--accent); margin-bottom: 6px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  h3 { font-size: 14.5px; margin: 14px 0 4px; }
+  label { display:block; font: 600 12.5px -apple-system, "Segoe UI", sans-serif; margin: 14px 0 5px; color: var(--ink); }
+  input, textarea, select { width:100%; padding: 9px 11px; border:1px solid var(--line); border-radius: 9px; font: 14px Georgia, serif; background: var(--input); color:var(--ink); }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-2); outline-offset: 0; border-color: var(--accent-2); }
+  ::placeholder { color: #ab9c8c; }
+  textarea { min-height: 72px; resize: vertical; }
+  .row3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  button { background: var(--accent); color: var(--on-accent); border:0; border-radius: 10px; padding: 9px 16px; font: 600 14px -apple-system, "Segoe UI", sans-serif; cursor:pointer; margin-top: 12px; }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: transparent; color: var(--ink); border:1px solid var(--brown-line); }
+  button.secondary:hover { border-color: var(--wood); background: #faf5ee; }
+  button.small { padding: 6px 11px; font-size: 12.5px; margin-top: 8px; }
+  button.link-btn { background: none; border: 0; padding: 4px 6px; margin: 0; color: var(--danger); font-size: 12.5px; }
+  button:disabled { opacity:.5; cursor: default; filter:none; }
+
+  .results { display:grid; gap: 10px; margin-top: 10px; }
+  .book { display:flex; gap: 12px; padding: 10px; border:1px solid var(--line); border-radius: 10px; background: #fffdfa; }
+  .book.pick { cursor:pointer; }
+  .book.pick:hover, .book.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,122,58,.15); }
+  .cover { width: 48px; min-width: 48px; height: 72px; border-radius: 3px; background: var(--wood-2) center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size: 18px; color: #fff; box-shadow: 0 3px 6px rgba(60,40,20,.25); }
+  .book h3 { margin: 0; font-size: 15px; line-height: 1.3; }
+  .by { color: var(--muted); font-size: 12.5px; }
+  .why { font: 12.5px/1.45 -apple-system, "Segoe UI", sans-serif; margin-top: 5px; }
+  .chip { display:inline-block; background: var(--chip); color: var(--chip-ink); border-radius: 999px; padding: 2px 8px; margin: 3px 3px 0 0; font: 11px -apple-system, "Segoe UI", sans-serif; }
+  .label { display:inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 3px 3px 0 0; font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #faf6ef; }
+  .note { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 8px; }
+  .review { border-left: 3px solid var(--accent); padding-left: 12px; }
+  .review p { margin: 6px 0; font-size: 13.5px; }
+  .hidden { display:none !important; }
+
+  /* Recommendation feedback */
+  .votes { display:flex; align-items:center; gap: 5px; margin-top: 6px; font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); flex-wrap: wrap; }
+  button.vote { background: var(--input); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; margin: 0; font-size: 14px; }
+  button.vote:hover { border-color: var(--accent); }
+  button.vote.on { background: var(--chip); border-color: var(--accent); }
+
+  /* ---------- Me: profile header (like Xiaohongshu / Instagram) ---------- */
+  .profile { padding: 2px 2px 14px; }
+  .profile-top { display:flex; align-items:center; gap: 14px; }
+  .avatar { width: 68px; height: 68px; border-radius: 50%; flex: none; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(135deg, var(--accent-2), var(--wood-2)) center/cover no-repeat; color: var(--ink); font: 600 26px Georgia, serif;
+    border: 2px solid #fff; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--accent-2); }
+  .avatar.big { width: 84px; height: 84px; font-size: 32px; margin: 4px auto 0; }
+  .profile-name { font: 700 19px "Space Grotesk", -apple-system, "Segoe UI", sans-serif; letter-spacing: -.01em; margin: 0; line-height: 1.25; }
+  .profile-handle { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .profile-bio { font-size: 13px; margin: 12px 0 0; white-space: pre-line; }
+  .profile-bio.placeholder { color: var(--muted); font-style: italic; }
+  .profile-row { display:flex; align-items:center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .profile-stats { display:flex; gap: 16px; font: 11.5px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .profile-stats b { font: 700 15px -apple-system, "Segoe UI", sans-serif; color: var(--ink); margin-right: 3px; }
+  .profile-actions { display:flex; gap: 6px; }
+  .profile-actions button { margin: 0; padding: 6px 12px; font-size: 12.5px; border-radius: 999px; }
+
+  /* Shelf frame with three underline tabs */
+  .shelf-card { padding-top: 0; }
+  .subtabs { display:flex; justify-content: center; gap: 26px; border-bottom: 1px solid var(--brown-line); margin: 0 -14px; padding: 0 14px; }
+  button.subtab { flex: none; background: transparent; color: var(--muted); margin: 0 0 -1px; padding: 11px 2px 9px; border-radius: 0; font: 600 13.5px -apple-system, "Segoe UI", sans-serif; border-bottom: 2px solid transparent; }
+  button.subtab.on { color: var(--ink); border-bottom-color: var(--accent); }
+  button.subtab .count { opacity: .6; font-weight: 500; margin-left: 3px; }
+  .filters { display:flex; flex-wrap: nowrap; align-items:center; gap: 5px; margin: 10px -14px 14px; padding: 0 14px 2px; min-height: 4px; overflow-x: auto; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display:none; }
+  .filters button.filter { flex: none; white-space: nowrap; }
+  select.filter-more { flex: none; width: auto; margin: 0; padding: 3px 24px 3px 10px; border-radius: 999px; font: 11.5px -apple-system, "Segoe UI", sans-serif; background-color: var(--input); color: var(--ink); border: 1px solid var(--brown-line); }
+  select.filter-more.on { background-color: var(--chip); border-color: var(--accent); color: var(--chip-ink); }
+  button.filter { background: var(--input); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin: 0; font: 11.5px -apple-system, "Segoe UI", sans-serif; }
+  button.filter.on { background: var(--chip); border-color: var(--accent); color: var(--chip-ink); }
+
+  /* Books standing on wooden shelves */
+  .shelf { margin-bottom: 20px; }
+  .shelf-books { display:grid; gap: 10px; padding: 0 8px; align-items: end; min-height: 40px; }
+  .shelf-board { height: 11px; margin-top: -1px; border-radius: 3px; background: linear-gradient(#80593a, #5a3d28 55%, #3b2718); box-shadow: 0 6px 10px rgba(60,40,20,.22), inset 0 1px 0 rgba(255,255,255,.25); }
+  button.tile { position: relative; aspect-ratio: 2 / 3; width: 100%; border: 0; border-radius: 2px 5px 5px 2px; padding: 6px; margin: 0;
+    background: linear-gradient(135deg, var(--wood-2), var(--wood)) center/cover no-repeat; color: var(--ink); overflow: hidden;
+    display:flex; align-items: flex-end; text-align: left; font: 600 11.5px/1.3 Georgia, serif;
+    box-shadow: 0 5px 9px rgba(60,40,20,.3), inset 4px 0 6px rgba(0,0,0,.2); color: #fff; transition: transform .15s ease; }
+  button.tile:hover { transform: translateY(-4px); filter: none; }
+  .tile .score { position:absolute; top: 5px; right: 5px; background: rgba(43,33,25,.85); color: #fff; border-radius: 999px; padding: 1px 6px; font: 600 10px -apple-system, "Segoe UI", sans-serif; }
+  .tile .qcount { position:absolute; bottom: 5px; left: 5px; background: rgba(43,33,25,.85); color: #fff; border-radius: 999px; padding: 1px 6px; font: 10px -apple-system, "Segoe UI", sans-serif; }
+  .empty { text-align:center; padding: 2px 10px 12px; color: var(--muted); font: 12.5px -apple-system, "Segoe UI", sans-serif; }
+  /* Empty book-shaped slots, so the shelf looks ready even before you log anything */
+  .slot { aspect-ratio: 2 / 3; width: 100%; border: 1.5px dashed rgba(138,90,59,.3); border-radius: 2px 5px 5px 2px; background: rgba(138,90,59,.04); }
+  button.slot.add { margin: 0; padding: 0; display:flex; flex-direction: column; align-items:center; justify-content:center; gap: 3px; color: var(--muted); border-color: rgba(79,122,58,.5); font: 500 11px -apple-system, "Segoe UI", sans-serif; }
+  button.slot.add .plus { font-size: 22px; line-height: 1; color: var(--accent); }
+  button.slot.add:hover { background: rgba(79,122,58,.06); filter: none; }
+
+  /* ---------- Explore & Book Club (coming soon) ---------- */
+  .soon { text-align:center; padding: 10px 8px 16px; }
+  .soon .big { font-size: 30px; }
+  .soon h2 { margin: 4px 0 4px; }
+  .soon p { color: var(--muted); font-size: 13px; margin: 0 auto; max-width: 290px; }
+  .badge-soon { display:inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent-2); color: var(--accent); font: 600 10px -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .ghost-feed { columns: 2; column-gap: 8px; opacity: .55; }
+  .ghost-card { break-inside: avoid; margin-bottom: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+  .ghost-img { background: linear-gradient(160deg, var(--wood-2), var(--wood)); }
+  .ghost-line { height: 7px; border-radius: 4px; background: rgba(191,174,152,.2); margin: 9px 10px; }
+  .ghost-line.short { width: 45%; }
+  .ghost-row { display:flex; align-items:center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); margin-bottom: 8px; opacity: .55; }
+  .ghost-dot { width: 44px; height: 44px; border-radius: 12px; flex: none; background: linear-gradient(160deg, var(--accent-2), var(--wood-2)); }
+  .ghost-row .lines { flex: 1; }
+  .ghost-row .ghost-line { margin: 7px 0; }
+
+  /* Center "+" in the tab bar (quick add, like Xiaohongshu) */
+  button.tab-add { flex: none; align-self: flex-start; width: 56px; height: 56px; margin: -24px 4px 0; padding: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 300 32px/1 -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; justify-content:center; border: 4px solid #fff; box-shadow: 0 4px 14px rgba(79,122,58,.45); }
+  button.tab-add:active { transform: scale(.94); }
+
+  /* Me page: shelf header with a clear "+ Add a book" button */
+  .shelf-head { display:flex; align-items:center; justify-content:space-between; gap: 8px; margin-bottom: 10px; }
+  .shelf-head h2 { margin: 0; }
+  .shelf-head button { margin: 0; }
+
+  /* Discover: category dropdown, grouped picks, reflection prompt */
+  #askCard label:first-child { margin-top: 0; }
+  #askCard .label-opts { margin-bottom: 2px; }
+  label .opt { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  input.d-note { margin-top: 8px; }
+  label.check { display:flex; align-items:center; gap: 8px; font-weight: 400; font-size: 13px; margin: 16px 0 4px; cursor: pointer; }
+  label.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .rec-actions { display:flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .rec-actions button { margin: 0; }
+  .label-group { width: 100%; font: 600 10.5px -apple-system, "Segoe UI", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
+  .ai-why { margin: 4px 0 6px; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--ink); }
+  .rec-group { font: 600 11px/1 -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--wood); margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .rec-group:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .reflect-cta { display:flex; align-items:center; gap: 10px; margin-top: 14px; padding: 12px; border: 1px dashed var(--brown-line); border-radius: 12px; background: #fdf9f2; }
+  .reflect-cta div { flex: 1; font-size: 13px; line-height: 1.35; }
+  .reflect-cta b { display:block; }
+  .reflect-cta span { color: var(--muted); font-size: 12px; }
+  .reflect-cta button { margin: 0; flex: none; }
+
+  /* Book Club */
+  .club-h { font-size: 15px; margin: 18px 0 8px; }
+  .club { display:flex; gap: 12px; align-items:flex-start; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 14px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .club.find { border-left-color: var(--wood-2); cursor: default; }
+  .club .cover { width: 48px; height: 72px; flex: none; }
+  .club-info { flex: 1; min-width: 0; }
+  .club-name { font: 600 15px Georgia, serif; }
+  .club-meta { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 2px; }
+  .club-reading { font-size: 12.5px; margin-top: 5px; }
+  .club-progress { height: 5px; border-radius: 3px; background: var(--chip); margin-top: 6px; overflow: hidden; }
+  .club-progress i { display:block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .club-faces { display:flex; align-items:center; margin-top: 7px; }
+  .club-faces .mini-avatar { width: 22px; height: 22px; font-size: 9px; margin-right: -6px; }
+  .club-faces span { margin-left: 12px; font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .club-badge { display:inline-block; font: 600 10px -apple-system, "Segoe UI", sans-serif; padding: 2px 7px; border-radius: 999px; background: var(--chip); color: var(--chip-ink); margin-left: 4px; vertical-align: 2px; }
+  .club-badge.private { background: #f3e8dc; color: var(--wood); }
+  .club-actions { margin-top: 8px; display:flex; gap: 8px; align-items:center; }
+  .club-actions button { margin: 0; }
+  .club-actions .pending { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--wood); }
+  .club-detail-top { display:flex; gap: 12px; align-items:flex-start; margin: 6px 0 12px; }
+  .club-detail-top .cover { width: 64px; height: 96px; flex: none; }
+  .club-next { font: 12.5px -apple-system, "Segoe UI", sans-serif; background: var(--chip); color: var(--chip-ink); border-radius: 10px; padding: 8px 10px; margin: 8px 0 4px; }
+
+
+
+  /* ---------- Popups: iOS-style bottom sheets inside the phone screen ---------- */
+  .sheet-backdrop { position:absolute; inset: 0; background: rgba(40,28,18,.35); z-index: 10; opacity: 0; pointer-events:none; transition: opacity .2s ease; }
+  .sheet-backdrop.on { opacity: 1; pointer-events:auto; }
+  .sheet { position:absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 60px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    z-index: 11; padding: 24px 16px 32px; background: var(--card); color: var(--ink);
+    border-top: 1.5px solid var(--brown-line); border-radius: 22px 22px 0 0; box-shadow: 0 -12px 40px rgba(60,40,20,.18);
+    animation: sheet-up .25s ease; }
+  .sheet::-webkit-scrollbar { display:none; }
+  .sheet::before { content:""; position:absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 36px; height: 5px; border-radius: 3px; background: var(--line); }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .row-actions { display:flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+  .row-actions button { margin-top: 0; }
+  .detail-top { display:flex; gap: 12px; }
+  .detail-top .cover { width: 70px; min-width: 70px; height: 105px; }
+  .divider { border: 0; border-top: 1px dashed var(--line); margin: 20px 0 2px; }
+  .section-hint { font: 10.5px -apple-system, "Segoe UI", sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-top: 12px; }
+  .center { text-align: center; }
+
+  /* 1-10 rating */
+  .scale { display:grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  button.num { margin: 0; padding: 7px 0; background: var(--input); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font-size: 12.5px; }
+  button.num.fill { background: var(--chip); border-color: var(--accent-2); color: var(--chip-ink); }
+  button.num.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .scale-legend { display:flex; justify-content: space-between; gap: 2px; margin-top: 5px; font: 10px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  #eRatingText { font-weight: 500; color: var(--accent); margin-left: 6px; }
+
+  /* Label options */
+  .label-opts { display:flex; flex-wrap: wrap; gap: 5px; }
+  button.label-opt { margin: 0; padding: 4px 9px; background: var(--input); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; font: 12px -apple-system, "Segoe UI", sans-serif; }
+  button.label-opt.on { background: var(--chip); border-color: var(--accent); color: var(--chip-ink); }
+  .custom-label { display:flex; gap: 6px; margin-top: 8px; }
+  .custom-label input { flex: 1; }
+  .custom-label button { margin: 0; white-space: nowrap; }
+
+  /* Quote boxes */
+  .quote-box { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--input); margin-bottom: 8px; }
+  .quote-box textarea { border: 0; padding: 4px 2px; background: transparent; min-height: 56px; font-style: italic; }
+  .quote-box textarea:focus { outline: none; }
+  .quote-meta { display:flex; align-items:center; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 7px; }
+  .quote-meta .page-in { width: 72px; padding: 5px 8px; font-size: 12.5px; }
+  .photo-btn { display:inline-flex; align-items:center; gap: 4px; margin: 0; padding: 5px 9px; border: 1px solid var(--brown-line); border-radius: 8px; font: 12px -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+  .photo-btn:hover { border-color: var(--wood); }
+  .quote-meta .thumb { height: 46px; border-radius: 6px; }
+  .quote-meta .spacer { flex: 1; }
+  .q-item { border-left: 3px solid var(--accent-2); padding-left: 10px; margin: 12px 0; }
+  .q-item p { margin: 0; font-style: italic; font-size: 13.5px; }
+  .q-item img { display:block; max-width: 100%; max-height: 260px; border-radius: 8px; margin-top: 6px; }
+  .q-meta { font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 3px; }
+  /* ---------- Explore feed: other readers' book posts ---------- */
+  .feed-tabs { display:flex; gap: 6px; margin: 0 0 12px; }
+  .post { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(90,60,30,.08); }
+  .post-head { display:flex; align-items:center; gap: 9px; padding: 10px 12px; }
+  .mini-avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display:flex; align-items:center; justify-content:center; font: 600 13px Georgia, serif; color: #fff; border: 1.5px solid #fff; }
+  .post-who { flex: 1; min-width: 0; line-height: 1.25; }
+  .post-who b { display:block; font: 600 13px -apple-system, "Segoe UI", sans-serif; }
+  .post-who span { font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  button.follow { margin: 0; padding: 4px 12px; font-size: 12px; border-radius: 999px; }
+  button.follow.on { background: transparent; color: var(--ink); border: 1px solid var(--brown-line); }
+  /* The "photo": a little scene drawn with CSS, with the real book cover in it */
+  /* Xiaohongshu-style grid: two columns of small cards */
+  .xhs-grid { columns: 2; column-gap: 8px; }
+  .xcard { break-inside: avoid; margin: 0 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(90,60,30,.08); }
+  .xcard:active { transform: scale(.98); }
+  .xcard .cap { font: 600 12.5px/1.35 -apple-system, "Segoe UI", sans-serif; padding: 7px 8px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .xcard .meta { display:flex; align-items:center; gap: 5px; padding: 6px 8px 8px; font: 10.5px -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .xcard .meta .mini-avatar { width: 18px; height: 18px; font-size: 8px; border-width: 1px; }
+  .xcard .meta .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xcard button.xlike { background: none; border: 0; margin: 0; padding: 0 0 0 4px; color: var(--muted); font: 10.5px -apple-system, "Segoe UI", sans-serif; }
+  .xcard button.xlike.liked { color: #e0605a; }
+  /* The photo is drawn at 330px wide, then scaled to fit its box */
+  .sbox { position: relative; overflow: hidden; }
+  .sbox .scene { position: absolute; left: 0; top: 0; width: 330px; transform-origin: 0 0; transform: scale(var(--k, 1)); }
+  .post.in-sheet { box-shadow: none; margin: 4px -4px 0; }
+  .scene { overflow: hidden; }
+  .scene .ph-book { position:absolute; width: 92px; height: 138px; border-radius: 2px 4px 4px 2px; background: #3a281c center/cover no-repeat; box-shadow: 6px 10px 18px rgba(0,0,0,.45); }
+  .scene .prop { position:absolute; line-height: 1; }
+  .scene .shine { position:absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.18), transparent 45%); pointer-events: none; }
+  .scene.beach { background: radial-gradient(circle at 82% 16%, #fff6c9 0 18px, rgba(255,246,201,.35) 19px 34px, transparent 35px), linear-gradient(180deg, #9fd3e6 0 34%, #3f93ad 34% 46%, #63b3c7 46% 49%, #ecd6a6 49% 100%); }
+  .scene.couch { background: linear-gradient(180deg, #6b5546 0 52%, #4a3a30 52% 100%); }
+  .scene.couch::before { content:""; position:absolute; left: -10px; right: -10px; top: 70px; height: 120px; border-radius: 26px; background: linear-gradient(180deg, #a3765a, #7b5440); box-shadow: inset 0 -16px 0 rgba(0,0,0,.18); }
+  .scene.couch::after { content:""; position:absolute; left: 18px; top: 52px; width: 70px; height: 62px; border-radius: 14px; background: #d9c3a0; transform: rotate(-10deg); box-shadow: 0 6px 10px rgba(0,0,0,.25); }
+  .scene.cafe { background: linear-gradient(180deg, #e8d9bf 0 22%, #cdb48e 22% 55%, #5b3c26 55% 100%); }
+  .scene.cafe::before { content:""; position:absolute; left: 0; right: 0; top: 55%; height: 6px; background: #7a5238; }
+  .scene.bed { background: linear-gradient(180deg, #3b3550 0 30%, #ece7df 30% 100%); }
+  .scene.bed::before { content:""; position:absolute; left: 20px; top: 42px; width: 120px; height: 60px; border-radius: 20px; background: #fbf8f2; box-shadow: 0 6px 12px rgba(0,0,0,.18); }
+  .scene.bed::after { content:""; position:absolute; left: -20px; right: -20px; bottom: -30px; height: 110px; border-radius: 50% 50% 0 0; background: #c7d3e3; }
+  .scene.park { background: radial-gradient(circle at 18% 20%, #fff2b8 0 14px, transparent 15px), linear-gradient(180deg, #b9dcef 0 40%, #7fb069 40% 100%); }
+  .scene.park::before { content:""; position:absolute; left: 30px; right: 30px; top: 120px; height: 100px; border-radius: 6px; background: repeating-linear-gradient(90deg, #d45d4c 0 22px, #f3ece0 22px 44px); opacity: .9; transform: perspective(300px) rotateX(35deg); }
+  .scene.train { background: linear-gradient(180deg, #2c2a33 0 12%, #8eb3c9 12% 60%, #4f7a5a 60% 78%, #2c2a33 78% 100%); }
+  .scene.train::before { content:""; position:absolute; inset: 12% 0 22% 0; background: repeating-linear-gradient(90deg, transparent 0 60px, rgba(255,255,255,.15) 60px 64px); filter: blur(2px); }
+  .scene.train::after { content:""; position:absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #6b4b3a; }
+  .scene.window { background: linear-gradient(180deg, #4b5a6a 0 70%, #6e533f 70% 100%); }
+  .scene.window::before { content:""; position:absolute; left: 24px; right: 24px; top: 16px; height: 130px; border: 6px solid #d8cbb5; border-radius: 4px; background: repeating-linear-gradient(100deg, rgba(255,255,255,.12) 0 2px, transparent 2px 14px), linear-gradient(180deg, #7d93a8, #5b6f82); }
+  .post { border-color: var(--line); }
+  .post-actions { display:flex; align-items:center; gap: 4px; padding: 6px 8px 0; }
+  button.icon-btn { background: none; border: 0; margin: 0; padding: 4px 6px; color: var(--ink); font: 13px -apple-system, "Segoe UI", sans-serif; display:flex; align-items:center; gap: 4px; }
+  button.icon-btn .i { font-size: 19px; }
+  button.icon-btn.liked .i { color: #e0605a; }
+  button.save-btn { margin: 0 0 0 auto; padding: 5px 11px; font-size: 12px; border-radius: 999px; }
+  button.save-btn.done { background: var(--chip); color: var(--chip-ink); }
+  .post-body { padding: 4px 13px 12px; }
+  .post-book { font: 600 14px Georgia, serif; }
+  .post-book .by { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); font-weight: 400; }
+  .post-score { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 1px; }
+  .post-text { font-size: 13px; margin: 7px 0 0; line-height: 1.5; }
+  .post-text b { font: 600 12.5px -apple-system, "Segoe UI", sans-serif; margin-right: 4px; }
+  button.more-comments { background: none; border: 0; margin: 6px 0 0; padding: 0; color: var(--muted); font: 12px -apple-system, "Segoe UI", sans-serif; }
+  .comment { display:flex; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .comment .mini-avatar { width: 28px; height: 28px; font-size: 11px; }
+  .comment b { font: 600 12.5px -apple-system, "Segoe UI", sans-serif; margin-right: 4px; }
+  .comment .when { display:block; font: 11px -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 2px; }
+  .comment-input { display:flex; gap: 8px; align-items:center; margin-top: 12px; }
+  .comment-input button { margin: 0; }
+</style>
+</head>
+<body>
+<svg class="side-vine left" viewBox="0 0 120 800" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+  <path class="vine-stem" d="M18,0 C60,90 4,170 40,260 S20,420 52,500 S16,650 38,800" />
+</svg>
+<svg class="side-vine right" viewBox="0 0 120 800" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+  <path class="vine-stem" d="M22,0 C4,110 64,200 30,300 S58,450 26,560 S50,700 30,800" />
+</svg>
+
+<div class="phone">
+<div class="screen" id="screen">
+  <!-- Fake iPhone status bar (hidden on a real phone) -->
+  <div class="statusbar" aria-hidden="true">
+    <span id="clock">9:41</span>
+    <span class="island"></span>
+    <span class="status-icons">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.3-1.4A10.4 10.4 0 0 0 8 .3 10.4 10.4 0 0 0 .7 3.2L2 4.6a8.5 8.5 0 0 1 6-2.4Zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.3-1.4A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.7 1.8l1.3 1.4c.9-.8 2.1-1.3 3.4-1.3Zm0 3.6c-.6 0-1.1.2-1.5.6L8 11.7l1.5-1.6c-.4-.4-.9-.6-1.5-.6Z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><path d="M24.5 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity=".45"/></svg>
+    </span>
+  </div>
+
+  <!-- App name, always small at the top left -->
+  <div class="appbar">
+    <span class="brand"><svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><rect x="2" y="2" width="3.5" height="11" rx="1" fill="#4f7a3a"/><rect x="6.5" y="4" width="3.5" height="9" rx="1" fill="#8a5a3b"/><rect x="11" y="1.5" width="3.5" height="11.5" rx="1" transform="rotate(8 12.7 7)" fill="#6e9a55"/><rect x="0.5" y="13.5" width="17" height="2" rx="1" fill="#8a5a3b"/></svg>Hidden Shelf</span>
+    <span class="appbar-hint" id="appbarHint"></span>
+  </div>
+
+<div class="content" id="content">
+<div class="wrap">
+  <svg class="garland" viewBox="0 0 400 66" aria-hidden="true">
+    <path class="vine-stem" data-hang="1" d="M-10,8 C50,26 100,0 170,14 S290,30 350,8 S395,4 415,12" />
+  </svg>
+
+  <!-- ========== DISCOVER TAB ========== -->
+  <div id="discoverView" class="view">
+    <h1 class="page-title">Discover</h1>
+    <p class="page-sub">Tell us what you feel like reading. Every question is optional.</p>
+    <div class="card" id="askCard">
+      <label for="dCat">Category</label>
+      <select id="dCat"></select>
+
+      <label>Themes or mood <span class="opt">pick up to 4</span></label>
+      <div class="label-opts" id="dThemes"></div>
+      <input id="dNote" class="d-note" maxlength="150" placeholder="Or your own words, e.g. Korean American" />
+
+      <label>How long?</label>
+      <div class="label-opts" id="dLength"></div>
+
+      <label for="dAuthor">An author you like</label>
+      <input id="dAuthor" maxlength="100" placeholder="e.g. Min Jin Lee" />
+
+      <label class="check"><input type="checkbox" id="dRecent" /> Only books from the last 10 years</label>
+
+      <button id="recBtn">Find my next books</button>
+      <p class="note" id="dTaste"></p>
+    </div>
+
+    <div class="card hidden" id="step3">
+      <h2>Picks for you</h2>
+      <div id="recs" class="results"></div>
+      <p id="recNote" class="note"></p>
+    </div>
+  </div>
+  <!-- ========== EXPLORE TAB: other readers' book posts ========== -->
+  <div id="exploreView" class="view hidden">
+    <h1 class="page-title">Explore</h1>
+    <p class="page-sub">See what other readers are loving right now.</p>
+    <div id="exploreFeed" class="xhs-grid"></div>
+    <p class="note" style="text-align:center">Demo posts for this prototype. Real accounts come in a later build.</p>
+  </div>
+
+  <!-- ========== BOOK CLUB TAB: small reading groups ========== -->
+  <div id="clubView" class="view hidden">
+    <h1 class="page-title">Book Club</h1>
+    <p class="page-sub">Read together, one chapter at a time.</p>
+    <h2 class="club-h">My clubs</h2>
+    <div id="myClubs"></div>
+    <h2 class="club-h">Find a club</h2>
+    <div id="findClubs"></div>
+    <p class="note" style="text-align:center">Demo clubs for this prototype. Real groups come with accounts in a later build.</p>
+  </div>
+
+  <!-- ========== ME TAB: profile + reading log ========== -->
+  <div id="logView" class="view hidden">
+    <div class="profile">
+      <div class="profile-top">
+        <div class="avatar" id="profileAvatar"></div>
+        <div>
+          <h1 class="profile-name" id="profileName"></h1>
+          <div class="profile-handle" id="profileHandle"></div>
+        </div>
+      </div>
+      <p class="profile-bio" id="profileBio"></p>
+      <div class="profile-row">
+        <div class="profile-stats">
+          <span><b id="statBooks">0</b>books</span>
+          <span><b id="statQuotes">0</b>quotes</span>
+          <span><b id="statFollowing">0</b>following</span>
+        </div>
+        <div class="profile-actions">
+          <button class="secondary" id="editProfileBtn">Edit profile</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shelf-card">
+      <div class="shelf-head">
+        <h2>My bookshelf</h2>
+        <button class="small" id="addBookBtn" type="button">+ Add a book</button>
+      </div>
+      <div class="subtabs" id="logSubtabs"></div>
+      <div class="filters" id="logFilters"></div>
+      <div id="logShelves"></div>
+      <p class="note">Saved in this browser only. Clearing your browser data erases it.</p>
+    </div>
+  </div>
+</div>
+</div><!-- /content -->
+
+<!-- Bottom tab bar, like an iPhone app -->
+<nav class="tabbar">
+  <button class="tab" data-view="explore"><span class="icon">🧭</span>Explore</button>
+  <button class="tab" data-view="club"><span class="icon">☕</span>Book Club</button>
+  <button class="tab-add" id="addEntryBtn" aria-label="Add a book">+</button>
+  <button class="tab on" data-view="discover"><span class="icon">🔭</span>Discover</button>
+  <button class="tab" data-view="log"><span class="icon">👤</span>Me</button>
+</nav>
+<div class="home-indicator" aria-hidden="true"></div>
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+<!-- Popup: one Explore post, full size -->
+<div class="sheet hidden" id="postDialog" role="dialog" aria-modal="true">
+  <div id="postBody"></div>
+  <div class="row-actions"><button class="secondary" id="postClose">Close</button></div>
+</div>
+
+<!-- Popup: one book club (current book, schedule, discussion) -->
+<div class="sheet hidden" id="clubDialog" role="dialog" aria-modal="true">
+  <div id="clubBody"></div>
+  <div class="comment-input">
+    <input id="clubInput" maxlength="300" placeholder="Share a thought with the club…" />
+    <button class="small" id="clubSend" type="button">Post</button>
+  </div>
+  <div class="row-actions"><button class="secondary" id="clubLeave" type="button">Leave club</button><button id="clubClose" type="button">Close</button></div>
+</div>
+
+<!-- Popup: comments on an Explore post -->
+<div class="sheet hidden" id="commentsDialog" role="dialog" aria-modal="true">
+  <h2>Comments</h2>
+  <p class="note" id="commentsFor" style="margin-top:-6px"></p>
+  <div id="commentList"></div>
+  <div class="comment-input">
+    <input id="commentText" placeholder="Add a comment…" maxlength="300" />
+    <button id="commentPost" class="small">Post</button>
+  </div>
+  <div class="row-actions"><button class="secondary" id="commentClose">Close</button></div>
+</div>
+
+<!-- Popup: view one book in the log -->
+<div class="sheet hidden" id="detailDialog" role="dialog" aria-modal="true">
+  <div id="detailBody"></div>
+  <div class="row-actions">
+    <button class="link-btn" id="detailDelete" style="margin-right:auto">Delete</button>
+    <button class="secondary" id="detailEdit">Edit</button>
+    <button class="secondary" id="detailAddQuote">+ Add a quote</button>
+    <button id="detailClose">Close</button>
+  </div>
+</div>
+
+<!-- Popup: add a quote quickly while you read -->
+<div class="sheet hidden" id="quoteDialog" role="dialog" aria-modal="true">
+  <h2>Add a quote</h2>
+  <p class="note" id="quoteFor" style="margin-top:-6px"></p>
+  <div id="qBoxes"></div>
+  <button class="secondary small" id="qAnother" type="button">+ Another quote</button>
+  <p id="qError" class="note" style="color:var(--danger)"></p>
+  <div class="row-actions">
+    <button class="secondary" id="qCancel" type="button">Cancel</button>
+    <button id="qSave" type="button">Save quotes</button>
+  </div>
+</div>
+
+<!-- Popup: add or edit a book in the log (short answers first, long answers last) -->
+<div class="sheet hidden" id="entryDialog" role="dialog" aria-modal="true">
+  <h2 id="entryTitle">Add a book</h2>
+  <div id="eBookSearch">
+    <label>Which book?</label>
+    <input id="eQ" placeholder="Title and author" />
+    <button class="small" id="eSearchBtn" type="button">Search</button>
+    <div id="eResults" class="results"></div>
+  </div>
+  <div id="eBookPicked" class="hidden"></div>
+
+  <div class="row2">
+    <div><label>Status</label>
+      <select id="eStatus">
+        <option value="finished">Finished</option>
+        <option value="reading">Reading</option>
+        <option value="want">To read</option>
+      </select></div>
+    <div id="eDateBox"><label>Date finished</label><input id="eDate" type="date" /></div>
+  </div>
+
+  <div id="eRatingBox">
+  <label>Your rating <span id="eRatingText"></span></label>
+  <div class="scale" id="eScale"></div>
+  <div class="scale-legend"><span>😖 1–2</span><span>😕 3–4</span><span>😐 5–6</span><span>😊 7–8</span><span>❤️ 9–10</span></div>
+  </div>
+
+  <label>Labels</label>
+  <div class="label-opts" id="eLabelOpts"></div>
+  <div class="custom-label">
+    <input id="eCustomLabel" placeholder="Add your own, e.g. 🏯 Japanese lit" />
+    <button class="secondary small" id="eAddLabel" type="button">Add</button>
+  </div>
+
+  <!-- Reflection: only for books you finished -->
+  <div id="eReflect">
+    <hr class="divider" />
+    <div class="section-hint">Your reflection</div>
+    <label>Three words that describe this book</label>
+    <div class="row3">
+      <input id="eA1" placeholder="quiet" /><input id="eA2" placeholder="melancholy" /><input id="eA3" placeholder="healing" />
+    </div>
+    <label>The one story or moment you still remember</label>
+    <textarea id="eStory" placeholder="The midnight scene in the kitchen where..."></textarea>
+    <label>What did this book change in you? (optional)</label>
+    <textarea id="eChange" placeholder="It made me..."></textarea>
+  </div>
+  <div id="eQuoteBox">
+  <hr class="divider" />
+  <label>Favorite quotes</label>
+  <div id="eQuotes"></div>
+  <button class="secondary small" id="eAddQuote" type="button">+ Add another quote</button>
+  </div>
+  <p id="eError" class="note" style="color:var(--danger)"></p>
+
+  <div class="row-actions">
+    <button class="secondary" id="eCancel" type="button">Cancel</button>
+    <button id="eSave" type="button">Save to My Log</button>
+  </div>
+</div>
+
+<!-- Popup: edit your profile -->
+<div class="sheet hidden" id="profileDialog" role="dialog" aria-modal="true">
+  <h2 class="center">Edit profile</h2>
+  <div class="avatar big" id="pAvatar"></div>
+  <div class="center">
+    <label class="photo-btn" style="margin-top:10px">📷 <span>Change photo</span><input type="file" accept="image/*" id="pPhoto" hidden /></label>
+    <button type="button" class="link-btn" id="pRemovePhoto">Remove photo</button>
+    <p class="note" id="pPhotoMsg" style="margin-top:4px"></p>
+  </div>
+  <label>Name</label>
+  <input id="pName" maxlength="40" placeholder="Your name" />
+  <label>Username</label>
+  <input id="pHandle" maxlength="30" placeholder="e.g. renelle.reads" />
+  <label>Bio</label>
+  <textarea id="pBio" maxlength="160" placeholder="What do you love to read?"></textarea>
+  <div class="row-actions">
+    <button class="secondary" id="pCancel" type="button">Cancel</button>
+    <button id="pSave" type="button">Save</button>
+  </div>
+</div>
+</div><!-- /screen -->
+</div><!-- /phone -->
+
+<script>
+// ---------- Config ----------
+const OL = "https://openlibrary.org/search.json";
+const FIELDS = "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,subject,readinglog_count,ratings_average,ratings_count,language,number_of_pages_median";
+const THIS_YEAR = new Date().getFullYear();
+const RECENT_FROM = THIS_YEAR - 10;          // "Only books from the last 10 years"
+// Children's books, comics and cookbooks don't show up unless you ask for them
+const SKIP_ALWAYS = /juvenile|picture book|children|manga|comic|graphic novel|cookbook|cooking/i;
+
+// ---------- Labels: ONE list, shared by Discover and My Log ----------
+// The same words are the Discover choices, the chips on each pick, and the labels on your shelves.
+// The second value is the Open Library subject we search when the AI is not available.
+const GENRE_LABELS = [
+  ["📖 Literary fiction", 'subject:"Psychological fiction"'],
+  ["🪞 Memoir", 'subject:"Biography & Autobiography"'],
+  ["🔍 Mystery", 'subject:"Detective and mystery stories"'],
+  ["🔪 Thriller", 'subject:"Thrillers"'],
+  ["🐉 Fantasy", 'subject:"Fantasy fiction"'],
+  ["🚀 Sci-fi", 'subject:"Science fiction"'],
+  ["💕 Romance", 'subject:"Love stories"'],
+  ["📜 History", 'subject:"History"'],
+  ["🌍 Translated lit", 'subject:"Translations into English"'],
+  ["🖋️ Poetry", 'subject:"Poetry"'],
+  ["🧠 Psychology", 'subject:"Psychology"'],
+  ["🌱 Self-growth", 'subject:"Self-help techniques"'],
+  ["💭 Philosophy", 'subject:"Philosophy"'],
+  ["💼 Business", 'subject:"Business"'],
+  ["🎨 Art & design", 'subject:"Art"'],
+  ["💅🏻 Fashion", 'subject:"Fashion"']
+];
+const THEME_LABELS = [
+  ["💔 Grief & healing", 'subject:"Grief"'],
+  ["👨‍👩‍👧 Family", 'subject:"Families"'],
+  ["🧳 Immigrant life", 'subject:"Immigrants"'],
+  ["🧭 Identity", 'subject:"Identity (Psychology)"'],
+  ["❤️ Love", 'subject:"Love"'],
+  ["🤝 Friendship", 'subject:"Friendship"'],
+  ["🌤️ Coming of age", 'subject:"Coming of age"'],
+  ["🌙 Loneliness", 'subject:"Loneliness"'],
+  ["🍳 Food", 'subject:"Food"'],
+  ["✈️ Travel", 'subject:"Travel"'],
+  ["😂 Humor", 'subject:"Humor"'],
+  ["☀️ Hope", 'subject:"Hope"']
+];
+const SUBJECT_OF = new Map([...GENRE_LABELS, ...THEME_LABELS]);
+const GENRE_NAMES = GENRE_LABELS.map(x => x[0]);
+const THEME_NAMES = THEME_LABELS.map(x => x[0]);
+const PRESET_LABELS = [...GENRE_NAMES, ...THEME_NAMES];
+const LENGTHS = [
+  { id: "any",    label: "Any length" },
+  { id: "short",  label: "Short · under 200 pages", min: 0,   max: 240 },   // a little room: page counts differ by edition
+  { id: "medium", label: "Medium · 200–350",        min: 170, max: 400 },
+  { id: "long",   label: "Long · 350+",             min: 300, max: 1e9 }
+];
+// Offline sample (used only if Open Library can't be reached)
+const SAMPLE = [
+  ["The Summer Book","Tove Jansson",1972,["Solitude","Nature","Families","Grief","Memory"]],
+  ["A Month in the Country","J. L. Carr",1980,["Solitude","Memory","Healing","Nature"]],
+  ["Territory of Light","Yuko Tsushima",1979,["Loneliness","Families","Healing"]],
+  ["The Hearing Trumpet","Leonora Carrington",1974,["Magic realism","Humor","Friendship"]],
+  ["Lolly Willowes","Sylvia Townsend Warner",1926,["Magic realism","Solitude","Humor"]],
+  ["Mrs. Bridge","Evan S. Connell",1959,["Families","Loneliness","Humor"]],
+  ["Pedro Páramo","Juan Rulfo",1955,["Magic realism","Grief","Memory"]],
+  ["84, Charing Cross Road","Helene Hanff",1970,["Friendship","Humor","Love","Books and reading"]],
+  ["Snow Country","Yasunari Kawabata",1948,["Love","Loneliness","Poetry","Nature"]],
+  ["The Makioka Sisters","Jun'ichirō Tanizaki",1948,["Families","Memory","Love"]],
+  ["Speedboat","Renata Adler",1976,["Humor","Loneliness","Psychological fiction"]],
+  ["Train Dreams","Denis Johnson",2011,["Grief","Nature","Solitude","Memory"]],
+  ["The Memory Police","Yoko Ogawa",1994,["Memory","Psychological fiction","Loneliness"]],
+  ["Jesus' Son","Denis Johnson",1992,["Psychological fiction","Hope","Healing"]],
+  ["Gilead","Marilynne Robinson",2004,["Families","Hope","Philosophy","Memory"]],
+  ["Kitchen","Banana Yoshimoto",1988,["Grief","Healing","Families","Loneliness"]],
+  ["The Sea, the Sea","Iris Murdoch",1978,["Love","Psychological fiction","Memory","Philosophy"]],
+  ["Sula","Toni Morrison",1973,["Friendship","Families","Coming of age"]]
+].map(([title, author, year, subjects]) => ({ title, author_name:[author], first_publish_year:year, subject:subjects, sample:true }));
+
+// ---------- State ----------
+let offline = false;
+
+const $ = id => document.getElementById(id);
+// Send a named event to PostHog (no-op if PostHog is blocked)
+const track = (name, props) => { try { window.posthog && posthog.capture(name, props || {}); } catch (e) {} };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const coverUrl = id => `https://covers.openlibrary.org/b/id/${Number(id)}-M.jpg`;
+
+async function olSearch(params) {
+  const url = OL + "?" + new URLSearchParams({ ...params, fields: FIELDS }).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Open Library error " + res.status);
+  return (await res.json()).docs || [];
+}
+
+function coverHtml(b) {
+  return b.cover_i
+    ? `<div class="cover" style="background-image:url(${coverUrl(b.cover_i)})"></div>`
+    : `<div class="cover">📖</div>`;
+}
+
+const LATIN = /^[\u0000-ɏ -⁯\s]*$/;
+// The first author is the real one (the others are often translators). If their name isn't in
+// Latin letters (for example Japanese script), use the most common Latin spelling from Open Library's other names.
+function displayAuthor(d) {
+  const first = (d.author_name || [])[0] || "";
+  if (!first || LATIN.test(first)) return first;
+  const groups = {};
+  (d.author_alternative_name || []).filter(n => /^[A-Za-z\u00C0-\u017F .'-]+$/.test(n) && n !== n.toUpperCase()).forEach(n => {
+    const k = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s.]+/).filter(Boolean).sort().join(" ");
+    (groups[k] = groups[k] || []).push(n);
+  });
+  const best = Object.values(groups).sort((a, b) => b.length - a.length)[0];
+  // Prefer a normal spelling ("Haruki Murakami") over "MURAKAMI Haruki"
+  return best ? (best.find(n => !/\b[A-Z]{2,}\b/.test(n) && !/(^|\s)[a-z]/.test(n)) || best.find(n => !/\b[A-Z]{2,}\b/.test(n)) || best[0]) : first;
+}
+// "The Brain That Changes Itself" and "Brain That Changes Itself, The" are the same book
+const titleKey = t => (t || "").toLowerCase().split(/[:(\[]/)[0].match(/[a-z0-9]+|[^\x00-\x7f]/g)?.filter(w => !/^(the|a|an)$/.test(w)).sort().join(" ") || "";
+
+// ---------- Decoration: grow leaves along every vine ----------
+function growVines() {
+  const NS = "http://www.w3.org/2000/svg";
+  const greens = ["#6f9a58", "#8db871", "#4f7a3d", "#a8c98f"];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Each leaf sways around the point where it meets the vine, like a light breeze
+  const sway = (el, amount, i) => {
+    if (calm) return;
+    const a = document.createElementNS(NS, "animateTransform");
+    a.setAttribute("attributeName", "transform");
+    a.setAttribute("type", "rotate");
+    a.setAttribute("additive", "sum");
+    a.setAttribute("values", `0;${amount};0;${-amount * 0.6};0`);
+    a.setAttribute("dur", (3.2 + (i * 7) % 10 / 4).toFixed(2) + "s");
+    a.setAttribute("begin", (-((i * 13) % 30) / 10).toFixed(1) + "s");
+    a.setAttribute("repeatCount", "indefinite");
+    a.setAttribute("calcMode", "spline");
+    a.setAttribute("keySplines", "0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1");
+    el.appendChild(a);
+  };
+  const leaf = (x, y, angle, size, i, moving) => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M0,0 C4,-7 15,-7 20,0 C15,7 4,7 0,0Z");
+    p.setAttribute("fill", greens[i % greens.length]);
+    p.setAttribute("transform", `translate(${x},${y}) rotate(${angle}) scale(${size})`);
+    if (moving) sway(p, 9 + (i % 4) * 3, i);
+    return p;
+  };
+  document.querySelectorAll("path.vine-stem").forEach((stem, v) => {
+    stem.setAttribute("fill", "none");
+    stem.setAttribute("stroke", "#4f7a3d");
+    stem.setAttribute("stroke-width", "2.4");
+    stem.setAttribute("stroke-linecap", "round");
+    const svg = stem.ownerSVGElement;
+    const len = stem.getTotalLength();
+    const hang = stem.dataset.hang === "1";
+    let i = 0;
+    for (let d = 14; d < len; d += hang ? 26 : 34, i++) {
+      const p = stem.getPointAtLength(d), q = stem.getPointAtLength(Math.min(len, d + 1));
+      const dir = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+      const side = i % 2 ? 1 : -1;
+      svg.appendChild(leaf(p.x, p.y, dir + side * (45 + (i * 7) % 25), 0.75 + ((i * 13 + v * 5) % 10) / 22, i + v, true));
+      // Little hanging tendrils on the top garland
+      if (hang && i % 3 === 1) {
+        const drop = 26 + (i * 11) % 34;
+        // The whole tendril swings from where it hangs, and its leaves flutter
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("transform", `translate(${p.x},${p.y})`);
+        const t = document.createElementNS(NS, "path");
+        t.setAttribute("d", `M0,0 q${side * 6},${drop / 2} 0,${drop}`);
+        t.setAttribute("fill", "none"); t.setAttribute("stroke", "#4f7a3d"); t.setAttribute("stroke-width", "1.4");
+        g.appendChild(t);
+        g.appendChild(leaf(0, drop * 0.55, 90 + side * 40, 0.6, i + 1, true));
+        g.appendChild(leaf(0, drop, 90 - side * 30, 0.7, i + 2, true));
+        sway(g, 7, i + 5);
+        svg.appendChild(g);
+      }
+    }
+  });
+}
+growVines();
+
+// ---------- Discover: what do you want to read next? (every question is optional) ----------
+const ask = { themes: [], length: "any" };
+
+function renderAsk() {
+  $("dCat").innerHTML = `<option value="">Any category</option>` + GENRE_NAMES.map(l => `<option>${esc(l)}</option>`).join("");
+  const chips = (box, items, isOn, onTap) => {
+    $(box).innerHTML = "";
+    items.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "label-opt" + (isOn(item) ? " on" : "");
+      b.textContent = item.label || item;
+      b.onclick = () => { onTap(item); renderChips(); };
+      $(box).appendChild(b);
+    });
+  };
+  function renderChips() {
+    chips("dThemes", THEME_NAMES, t => ask.themes.includes(t),
+      t => ask.themes = ask.themes.includes(t) ? ask.themes.filter(x => x !== t) : [...ask.themes, t].slice(-4));
+    chips("dLength", LENGTHS, l => ask.length === l.id, l => ask.length = l.id);
+  }
+  renderChips();
+}
+renderAsk();
+
+// Your taste comes from My Log: books you rated 8+ (with your three words).
+// Every book already in My Log is skipped, so Discover never suggests a book you have.
+function tasteFromLog() {
+  const log = loadLog().filter(e => e.book && e.book.title);
+  const liked = log.filter(e => e.status === "finished" && (e.rating || 0) >= 8)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8)
+    .map(e => ({ title: e.book.title, author: e.book.author || "", rating: e.rating, words: e.adjectives.slice(0, 3) }));
+  return { log, liked, exclude: log.map(e => e.book.title).slice(0, 80) };
+}
+const inLog = (log, title, key) => log.some(e => (key && e.book.key === key) || titleKey(e.book.title) === titleKey(title));
+function showTasteNote() {
+  const { log, liked } = tasteFromLog();
+  $("dTaste").textContent = log.length
+    ? `We also use the ${liked.length} book${liked.length === 1 ? "" : "s"} you rated 8+ in My Log, and skip the ${log.length} already there.`
+    : "Tip: rate books in My Log and Discover learns your taste.";
+}
+setTimeout(showTasteNote, 0);   // after My Log (and the demo shelf) has loaded
+
+function readAsk() {
+  return {
+    category: $("dCat").value,
+    themes: ask.themes.slice(),
+    note: $("dNote").value.trim().slice(0, 150),
+    length: ask.length,
+    recent: $("dRecent").checked,
+    author: $("dAuthor").value.trim().slice(0, 100)
+  };
+}
+// Does a book fit the length and date the reader asked for? (unknown = keep it)
+function fits(req, year, pages) {
+  if (req.recent && year && year < RECENT_FROM) return false;
+  const len = LENGTHS.find(l => l.id === req.length);
+  if (len && len.max && pages && (pages < len.min || pages > len.max)) return false;
+  return true;
+}
+
+// ---------- The AI step ----------
+// Sends the request to our own backend (/api/recommend on Vercel). The backend holds the
+// secret AI key and asks the model for 10 real books. Returns null if anything goes wrong,
+// so the app falls back to a plain Open Library search.
+async function askAI(req, taste) {
+  const body = { ...req, liked: taste.liked, exclude: taste.exclude, labels: PRESET_LABELS };
+  const timer = new AbortController();
+  const stop = setTimeout(() => timer.abort(), 30000);
+  try {
+    const r = await fetch("/api/recommend", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body), signal: timer.signal
+    });
+    if (!r.ok) { track("ai_failed", { status: r.status }); return null; }
+    const data = await r.json();
+    if (!Array.isArray(data.picks) || !data.picks.length) { track("ai_failed", { status: "no_picks" }); return null; }
+    return data;
+  } catch (e) {
+    track("ai_failed", { status: e.name === "AbortError" ? "timeout" : "network" });
+    return null;
+  } finally { clearTimeout(stop); }
+}
+
+// Check one AI suggestion on Open Library. Returns the matching book, null if it isn't
+// there (made up, or a wrong title), or undefined if Open Library can't be reached.
+const words = t => (t || "").toLowerCase().split(/[:(]/)[0].match(/[a-z0-9]+/g)?.filter(w => !/^(the|a|an|of|and)$/.test(w)) || [];
+async function findOnOpenLibrary(p) {
+  let docs;
+  try { docs = await olSearch({ title: p.title, author: p.author, limit: 5 }); }
+  catch (e) { return undefined; }
+  if (!docs.length) { try { docs = await olSearch({ q: `${p.title} ${p.author}`, limit: 5 }); } catch (e) { return undefined; } }
+  const want = words(p.title);
+  // Same title (at least half the words match), or the original-language edition of a translated book
+  return docs.find(d => {
+    const have = words(d.title);
+    if (!LATIN.test(d.title || "")) return true;
+    return want.length && want.filter(w => have.includes(w)).length / want.length >= 0.5;
+  }) || null;
+}
+
+// If the AI is not available: search Open Library by the subjects of the labels you picked
+async function ruleBasedPicks(req, log) {
+  const subjects = [req.category, ...req.themes].map(l => SUBJECT_OF.get(l)).filter(Boolean);
+  const dates = req.recent ? ` AND first_publish_year:[${RECENT_FROM} TO ${THIS_YEAR}]` : "";
+  const tries = [
+    subjects.slice(0, 3).join(" AND "),
+    subjects.slice(0, 2).join(" AND "),
+    subjects.slice(0, 1).join(""),
+    subjects.length ? "" : 'subject:"Psychological fiction"'
+  ].filter(q => q.trim());
+  const found = [];
+  if (req.author) found.push(...await olSearch({ author: req.author, limit: 20, sort: "readinglog", lang: "en" }).catch(() => []));
+  for (const q of tries) {
+    if (found.length >= 40) break;
+    found.push(...await olSearch({ q: q + dates, limit: 60, sort: "readinglog", lang: "en" }).catch(() => []));
+  }
+  const kids = /children|juvenile|picture book/i.test(req.note);
+  const authors = new Set(), titles = new Set(), out = [];
+  for (const d of found) {
+    const a = displayAuthor(d), k = titleKey(d.title);
+    if (!d.title || !LATIN.test(d.title) || titles.has(k) || authors.has(a)) continue;
+    if ((d.readinglog_count || 0) < 10) continue;
+    if (!kids && (d.subject || []).some(s => SKIP_ALWAYS.test(s))) continue;
+    if (inLog(log, d.title, d.key) || !fits(req, d.first_publish_year, d.number_of_pages_median)) continue;
+    titles.add(k); authors.add(a);
+    const has = l => { const sub = (SUBJECT_OF.get(l) || "").split('"')[1] || ""; return (d.subject || []).some(x => x.toLowerCase().includes(sub.toLowerCase().split(" (")[0])); };
+    out.push({ b: { ...d, author_name: [a], pages: d.number_of_pages_median || 0 }, labels: [req.category, ...req.themes].filter(l => l && has(l)).slice(0, 3) });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+$("recBtn").onclick = async () => {
+  const req = readAsk();
+  const taste = tasteFromLog();
+  $("recBtn").disabled = true;
+  $("step3").classList.remove("hidden");
+  $("recs").innerHTML = "";
+  $("recNote").textContent = "Asking the AI for books that fit…";
+  $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
+  const startedAt = performance.now();
+  track("recommendations_requested", {
+    category: req.category, themes: req.themes, has_own_words: !!req.note, length: req.length,
+    recent_only: req.recent, has_author: !!req.author, liked_books: taste.liked.length
+  });
+
+  // 1) The AI suggests 10 books. 2) We check each one on Open Library (in parallel):
+  //    drop books that don't exist, books already in My Log, and books with the wrong length or date.
+  let picks = [], nearly = [], stretched = 0, ai = await askAI(req, taste), dropped = { not_found: 0, in_log: 0, wrong_fit: 0 };
+  if (ai) {
+    $("recNote").textContent = `The AI suggested ${ai.picks.length} books. Checking each one on Open Library…`;
+    const checked = await Promise.all(ai.picks.map(findOnOpenLibrary));
+    ai.picks.forEach((p, i) => {
+      const d = checked[i];
+      if (d === null) { dropped.not_found++; return; }
+      const b = { ...(d || {}), title: p.title, author_name: [p.author], first_publish_year: p.year || (d && d.first_publish_year) || 0,
+                  pages: (d && d.number_of_pages_median) || p.pages || 0 };
+      if (inLog(taste.log, p.title, d && d.key)) { dropped.in_log++; return; }
+      const pick = { b, why: p.why, labels: p.labels || [] };
+      if (!fits(req, b.first_publish_year, b.pages)) { dropped.wrong_fit++; nearly.push(pick); return; }
+      if (picks.length < 6) picks.push(pick);
+    });
+    // Fewer than 3 fit the length/date exactly: add the closest real ones so the AI answer isn't wasted
+    stretched = Math.max(0, Math.min(3 - picks.length, nearly.length));
+    picks.push(...nearly.slice(0, stretched));
+    if (picks.length < 3) ai = null;      // too few real books: use the plain search instead
+  }
+  if (!ai) {
+    picks = [];
+    try { picks = await ruleBasedPicks(req, taste.log); offline = false; }
+    catch (e) { offline = true; }
+    if (!picks.length && !navigator.onLine) offline = true;
+    if (offline) picks = SAMPLE.filter(b => !inLog(taste.log, b.title)).slice(0, 6).map(b => ({ b, labels: [] }));
+  }
+
+  if (picks.length) {
+    const h = document.createElement("div");
+    h.className = "rec-group";
+    h.textContent = ai ? "Picked for you by AI" : offline ? "From the offline sample shelf" : "Popular on Open Library";
+    $("recs").appendChild(h);
+  }
+  picks.forEach(({ b, why, labels }, i) => {
+    const readers = b.readinglog_count || 0;
+    const rating = (b.ratings_count || 0) >= 5 ? `${b.ratings_average.toFixed(1)}★ from ${b.ratings_count} ratings · ` : "";
+    const facts = [displayAuthor(b), b.first_publish_year, b.pages ? `${b.pages} pages` : ""].filter(Boolean).join(" · ");
+    const el = document.createElement("div");
+    el.className = "book";
+    el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3>
+      <div class="by">${esc(facts)}</div>
+      ${why ? `<p class="ai-why">${esc(why)}</p>` : ""}
+      <div class="why">${labels.map(l => `<span class="chip">${esc(l)}</span>`).join("")}</div>
+      <div class="note">${b.sample ? "From the offline sample shelf" : readers ? `${rating}${readers.toLocaleString("en-US")} readers on Open Library` : "Found on Open Library"}</div>
+      <div class="votes">Good pick for you?
+        <button class="vote" data-rating="love" title="Love it" aria-label="Love it">❤️</button>
+        <button class="vote" data-rating="maybe" title="Maybe" aria-label="Maybe">😐</button>
+        <button class="vote" data-rating="no" title="Not for me" aria-label="Not for me">👎</button>
+        <span class="vote-msg"></span></div>
+      <div class="rec-actions">
+        <button class="secondary small" data-status="want">+ Want to read</button>
+        <button class="secondary small" data-status="finished">✓ Already read it</button>
+      </div></div>`;
+    // Save to My Log with the same labels shown on the card
+    const saveBtns = [...el.querySelectorAll(".rec-actions button")];
+    saveBtns.forEach(btn => btn.onclick = () => {
+      const status = btn.dataset.status;
+      saveEntry({ ...blankEntry(), book: bookFrom(b), status, labels }, status === "want" ? "recommendation" : "recommendation_already_read");
+      saveBtns.forEach(x => x.disabled = true);
+      btn.textContent = status === "want" ? "✓ In To read" : "✓ In Finished";
+      track("recommendation_saved", { status, title: b.title, position: i + 1, ai_used: !!ai });
+      showTasteNote();
+    });
+    el.querySelectorAll("button.vote").forEach(btn => {
+      btn.onclick = () => {
+        if (btn.classList.contains("on")) return;
+        el.querySelectorAll("button.vote").forEach(x => x.classList.remove("on"));
+        btn.classList.add("on");
+        const r = btn.dataset.rating;
+        el.querySelector(".vote-msg").textContent = { love: "Thanks! Glad it fits.", maybe: "Got it, maybe.", no: "Thanks, noted." }[r];
+        track("recommendation_rated", { rating: r, title: b.title, author: displayAuthor(b), position: i + 1, category: req.category, themes: req.themes, offline_mode: offline, ai_used: !!ai });
+      };
+    });
+    $("recs").appendChild(el);
+  });
+  track("recommendations_shown", {
+    count: picks.length, offline_mode: offline, category: req.category, themes: req.themes,
+    ai_used: !!ai, ai_suggested: ai ? ai.picks.length : 0, ai_model: ai ? ai.model : "", ai_tokens: ai ? ai.tokens : 0,
+    ai_cost_usd: ai ? ai.cost : 0, ai_seconds: ai ? Math.round(ai.ms / 100) / 10 : 0,
+    dropped_not_found: dropped.not_found, dropped_in_log: dropped.in_log, dropped_wrong_fit: dropped.wrong_fit,
+    seconds: Math.round((performance.now() - startedAt) / 100) / 10,
+    titles: picks.map(p => p.b.title)
+  });
+  const skipped = dropped.in_log ? ` Skipped ${dropped.in_log} already in My Log.` : "";
+  $("recNote").textContent = picks.length
+    ? (offline ? "Offline mode: these come from a small hand-picked sample shelf."
+      : ai ? `The AI suggested these, and each one was checked on Open Library.${skipped}${stretched ? ` ${stretched} ${stretched === 1 ? "is" : "are"} a bit longer or older than you asked.` : ""}`
+      : "AI picks are not available right now, so these are popular Open Library books with your labels.")
+    : "No matches yet. Try fewer choices, or a different length.";
+  $("recBtn").disabled = false;
+};
+
+// ---------- Phone frame: clock + bottom sheets ----------
+const tickClock = () => { $("clock").textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, ""); };
+tickClock(); setInterval(tickClock, 20000);
+
+// Shrink the whole iPhone (frame + screen) evenly to fit the window, like a simulator.
+// On a real phone the frame is hidden and the app fills the screen instead.
+const realPhone = matchMedia("(max-width: 500px) and (pointer: coarse)");
+function fitPhone() {
+  const phone = document.querySelector(".phone");
+  if (realPhone.matches) { phone.style.zoom = ""; return; }
+  const k = Math.min(1, (window.innerWidth - 24) / 414, (window.innerHeight - 52) / 868);
+  phone.style.zoom = k.toFixed(3);
+}
+fitPhone();
+window.addEventListener("resize", fitPhone);
+if (window.ResizeObserver) new ResizeObserver(fitPhone).observe(document.documentElement);
+realPhone.addEventListener?.("change", fitPhone);
+
+const openSheets = [];
+function openSheet(id) {
+  const s = $(id);
+  s.classList.remove("hidden");
+  s.scrollTop = 0;
+  if (!openSheets.includes(id)) openSheets.push(id);
+  $("sheetBackdrop").classList.add("on");
+}
+function closeSheet(id) {
+  const s = $(id);
+  if (s.classList.contains("hidden")) return;
+  s.classList.add("hidden");
+  openSheets.splice(openSheets.indexOf(id), 1);
+  if (!openSheets.length) $("sheetBackdrop").classList.remove("on");
+  s.dispatchEvent(new Event("close"));
+}
+const closeTopSheet = () => { if (openSheets.length) closeSheet(openSheets[openSheets.length - 1]); };
+$("sheetBackdrop").onclick = closeTopSheet;
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeTopSheet(); });
+
+// =====================================================================
+// MY LOG: your own reading record, saved in this browser
+//   - book entries live in localStorage
+//   - quote photos live in IndexedDB (photos are too big for localStorage)
+// =====================================================================
+const LOG_KEY = "hiddenShelf.log.v1";
+const CUSTOM_LABELS_KEY = "hiddenShelf.labels.v1";
+const STATUS = { finished: "Finished", reading: "Reading", want: "To read" };
+// PRESET_LABELS (the shared label list) is defined at the top, next to Discover
+// The emoji scale that explains each 1-10 score
+function scoreInfo(n) {
+  if (!n) return null;
+  if (n >= 9) return { emoji: "❤️", text: "Loved it" };
+  if (n >= 7) return { emoji: "😊", text: "Really liked it" };
+  if (n >= 5) return { emoji: "😐", text: "It was okay" };
+  if (n >= 3) return { emoji: "😕", text: "Not really" };
+  return { emoji: "😖", text: "Didn't work for me" };
+}
+
+let memoryLog = [];          // fallback if the browser blocks storage
+let logTab = "finished";     // which shelf is showing: finished / reading / want
+let logLabel = "";           // label filter inside that shelf ("" = all)
+let openEntryId = null;      // the book shown in the detail popup
+let editing = null;          // state of the add/edit popup
+let quoteDraft = null;       // state of the quick "add a quote" popup
+try { logTab = localStorage.getItem("hiddenShelf.logTab") || "finished"; } catch (e) {}
+
+function loadJSON(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch (e) { return fallback; }
+}
+// Older entries used ❤️/😐/👎 and plain-text quotes; convert them to the new shape
+function normalizeEntry(e) {
+  const n = { ...blankEntry(), ...e };
+  if (typeof n.rating === "string") n.rating = { love: 9, maybe: 5, no: 2 }[n.rating] || null;
+  n.quotes = (n.quotes || []).map(q => typeof q === "string"
+    ? { id: uid("q"), text: q, page: "", photoId: "", addedAt: n.createdAt || "" }
+    : { id: q.id || uid("q"), text: q.text || "", page: q.page || "", photoId: q.photoId || "", addedAt: q.addedAt || "" });
+  n.labels = n.labels || []; n.adjectives = n.adjectives || [];
+  return n;
+}
+function loadLog() {
+  try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); return (Array.isArray(v) ? v : []).map(normalizeEntry); }
+  catch (e) { return memoryLog.map(normalizeEntry); }
+}
+function storeLog(list) {
+  memoryLog = list;
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(list)); } catch (e) {}
+}
+// Keep only the book details we need from an Open Library result
+function bookFrom(b) {
+  return { key: b.key || "", title: b.title || "", author: displayAuthor(b), year: b.first_publish_year || "", cover_i: b.cover_i || null };
+}
+function blankEntry() {
+  return { id: "", book: null, status: "finished", dateFinished: "", rating: null, adjectives: [], moment: "", change: "", labels: [], quotes: [] };
+}
+function sameBook(a, b) {
+  if (!a || !b) return false;
+  if (a.key && b.key) return a.key === b.key;
+  return a.title.toLowerCase() === b.title.toLowerCase() && (a.author || "").toLowerCase() === (b.author || "").toLowerCase();
+}
+function findEntryByBook(book) { return loadLog().find(e => sameBook(e.book, book)); }
+
+// ---------- Photo storage (IndexedDB) ----------
+const photos = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open("hiddenShelf", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("photos");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction("photos", mode);
+      const req = fn(t.objectStore("photos"));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  return {
+    put: (id, dataUrl) => run("readwrite", s => s.put(dataUrl, id)),
+    get: id => run("readonly", s => s.get(id)).catch(() => null),
+    del: id => run("readwrite", s => s.delete(id)).catch(() => {})
+  };
+})();
+// Shrink a phone photo to max 1200px so many of them fit in the browser
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.78);
+}
+const photoIds = entry => entry.quotes.map(q => q.photoId).filter(Boolean);
+
+// ---------- Save / delete ----------
+// Add a new entry, or update the existing one for the same book
+function saveEntry(entry, source) {
+  const list = loadLog();
+  const now = new Date().toISOString();
+  const existing = list.find(e => (entry.id && e.id === entry.id) || sameBook(e.book, entry.book));
+  const isNew = !existing;
+  const saved = normalizeEntry({ ...(existing || {}), ...entry, id: existing ? existing.id : uid("e"), updatedAt: now, createdAt: existing ? existing.createdAt : now });
+  storeLog(isNew ? [saved, ...list] : list.map(e => e.id === saved.id ? saved : e));
+  track("log_entry_saved", {
+    source, is_new: isNew, status: saved.status, rating: saved.rating || 0,
+    has_moment: !!saved.moment, labels: saved.labels.length, quotes: saved.quotes.length, photos: photoIds(saved).length
+  });
+  renderLog();
+  return saved;
+}
+function deleteEntry(id) {
+  const e = loadLog().find(x => x.id === id);
+  if (e) photoIds(e).forEach(photos.del);
+  storeLog(loadLog().filter(x => x.id !== id));
+  track("log_entry_deleted", {});
+  renderLog();
+}
+
+// ---------- Tabs ----------
+const VIEWS = { discover: "discoverView", explore: "exploreView", club: "clubView", log: "logView" };
+function showView(name) {
+  document.querySelectorAll("button.tab").forEach(t => t.classList.toggle("on", t.dataset.view === name));
+  Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
+  if (name === "log") { renderProfile(); renderLog(); }
+  if (name === "discover") showTasteNote();
+  if (name === "explore") renderExplore();
+  if (name === "club") renderClubs();
+  $("content").scrollTop = 0;
+  track("tab_opened", { tab: name });
+}
+document.querySelectorAll("button.tab").forEach(t => t.onclick = () => showView(t.dataset.view));
+function setLogTab(tab) {
+  logTab = tab; logLabel = "";
+  try { localStorage.setItem("hiddenShelf.logTab", tab); } catch (e) {}
+  renderLog();
+}
+
+// ---------- The bookshelf ----------
+function renderLog() {
+  const all = loadLog();
+  $("statBooks").textContent = all.length;
+  $("statQuotes").textContent = all.reduce((n, e) => n + e.quotes.length, 0);
+  $("statFollowing").textContent = loadSocial().following.length;
+
+  // Three shelves: Finished / Reading / To read
+  $("logSubtabs").innerHTML = "";
+  Object.entries(STATUS).forEach(([key, text]) => {
+    const btn = document.createElement("button");
+    btn.className = "subtab" + (logTab === key ? " on" : "");
+    btn.innerHTML = `${esc(text)}<span class="count">${all.filter(e => e.status === key).length}</span>`;
+    btn.onclick = () => setLogTab(key);
+    $("logSubtabs").appendChild(btn);
+  });
+
+  let list = all.filter(e => e.status === logTab);
+  list.sort((a, b) => logTab === "finished"
+    ? (b.dateFinished || b.updatedAt || "").localeCompare(a.dateFinished || a.updatedAt || "")
+    : (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+
+  // Label filters: one row you can swipe (most-used labels first),
+  // and a "More" dropdown for the rest
+  const counts = {};
+  list.forEach(e => e.labels.forEach(l => counts[l] = (counts[l] || 0) + 1));
+  const labels = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  if (logLabel && !labels.includes(logLabel)) logLabel = "";
+  const ROW = 6;
+  $("logFilters").innerHTML = "";
+  if (labels.length) {
+    ["", ...labels.slice(0, ROW)].forEach(l => {
+      const btn = document.createElement("button");
+      btn.className = "filter" + (logLabel === l ? " on" : "");
+      btn.textContent = l || "All";
+      btn.onclick = () => { logLabel = l; renderLog(); };
+      $("logFilters").appendChild(btn);
+    });
+    const rest = labels.slice(ROW);
+    if (rest.length) {
+      const sel = document.createElement("select");
+      sel.className = "filter-more" + (rest.includes(logLabel) ? " on" : "");
+      sel.setAttribute("aria-label", "More labels");
+      sel.innerHTML = `<option value="">More ▾</option>` + rest.map(l => `<option value="${esc(l)}" ${l === logLabel ? "selected" : ""}>${esc(l)}</option>`).join("");
+      sel.onchange = () => { logLabel = sel.value; renderLog(); };
+      $("logFilters").appendChild(sel);
+    }
+  }
+  if (logLabel) list = list.filter(e => e.labels.includes(logLabel));
+
+  // Lay the books out on wooden shelves
+  const shelves = $("logShelves");
+  const cols = shelves.clientWidth && shelves.clientWidth < 520 ? 3 : 4;
+  shelves.innerHTML = "";
+  if (!list.length) {
+    const msg = { finished: "No finished books yet. Tap + to add one you've read.",
+                  reading: "Nothing on your nightstand? Tap + to add what you're reading.",
+                  want: "Your to-read pile is empty. Tap +, or save picks from Discover." }[logTab];
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = logLabel ? "No books with this label." : msg;
+    shelves.appendChild(p);
+  }
+  // Books first, then a "+" slot, then empty book-shaped slots: always at least 3 full shelves
+  const items = list.map(tileFor);
+  const add = document.createElement("button");
+  add.className = "slot add";
+  add.innerHTML = `<span class="plus">+</span>Add`;
+  add.onclick = () => $("addEntryBtn").click();
+  items.push(add);
+  const total = Math.max(3 * cols, Math.ceil(items.length / cols) * cols);
+  while (items.length < total) { const s = document.createElement("div"); s.className = "slot"; items.push(s); }
+  for (let i = 0; i < items.length; i += cols) {
+    const shelf = document.createElement("div");
+    shelf.className = "shelf";
+    shelf.innerHTML = `<div class="shelf-books" style="grid-template-columns:repeat(${cols},1fr)"></div><div class="shelf-board"></div>`;
+    items.slice(i, i + cols).forEach(n => shelf.firstChild.appendChild(n));
+    shelves.appendChild(shelf);
+  }
+}
+function tileFor(e) {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  if (e.book.cover_i) tile.style.backgroundImage = `url(${coverUrl(e.book.cover_i)})`;
+  const info = scoreInfo(e.rating);
+  tile.innerHTML = `${info ? `<span class="score">${info.emoji} ${e.rating}</span>` : ""}
+    ${e.quotes.length ? `<span class="qcount">❝ ${e.quotes.length}</span>` : ""}
+    ${e.book.cover_i ? "" : `<span>${esc(e.book.title)}</span>`}`;
+  tile.title = e.book.title;
+  tile.onclick = () => openDetail(e.id);
+  return tile;
+}
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!$("logView").classList.contains("hidden")) renderLog(); }, 150);
+});
+
+// ---------- Detail popup ----------
+const niceDate = iso => iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+function openDetail(id) {
+  const e = loadLog().find(x => x.id === id);
+  if (!e) return;
+  openEntryId = id;
+  const b = e.book, info = scoreInfo(e.rating);
+  $("detailBody").innerHTML = `<div class="detail-top">
+      ${b.cover_i ? `<div class="cover" style="background-image:url(${coverUrl(b.cover_i)})"></div>` : `<div class="cover">📖</div>`}
+      <div><h2 style="margin:0">${esc(b.title)}</h2>
+        <div class="by">${esc(b.author)}${b.year ? " · " + esc(b.year) : ""}</div>
+        <div class="note" style="margin-top:6px">${esc(STATUS[e.status])}${e.dateFinished ? " · " + esc(e.dateFinished) : ""}${info ? ` · ${info.emoji} ${e.rating}/10 · ${esc(info.text)}` : ""}</div>
+        <div>${e.labels.map(l => `<span class="label">${esc(l)}</span>`).join("")}</div>
+        <div>${e.adjectives.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>
+      </div></div>
+    ${e.moment ? `<h3>The moment I remember</h3><p><em>"${esc(e.moment)}"</em></p>` : ""}
+    ${e.change ? `<h3>What it changed in me</h3><p>${esc(e.change)}</p>` : ""}
+    ${e.quotes.length ? `<h3>Favorite quotes</h3>${e.quotes.map(q => `<div class="q-item">
+        ${q.text ? `<p>“${esc(q.text)}”</p>` : ""}
+        ${q.photoId ? `<img data-photo="${esc(q.photoId)}" alt="Photo of this quote" />` : ""}
+        <div class="q-meta">${[q.page ? "p. " + esc(q.page) : "", niceDate(q.addedAt)].filter(Boolean).join(" · ")}</div></div>`).join("")}` : ""}
+    ${!e.moment && !e.change && !e.quotes.length ? `<p class="note">No notes yet. Add a quote while you read, or tap Edit to write your reflection.</p>` : ""}`;
+  $("detailBody").querySelectorAll("img[data-photo]").forEach(async img => {
+    const src = await photos.get(img.dataset.photo);
+    if (src) img.src = src; else img.remove();
+  });
+  openSheet("detailDialog");
+}
+$("detailClose").onclick = () => closeSheet("detailDialog");
+$("detailEdit").onclick = () => { closeSheet("detailDialog"); openEditor(loadLog().find(x => x.id === openEntryId), "log_edit"); };
+$("detailAddQuote").onclick = () => { closeSheet("detailDialog"); openQuickQuote(openEntryId); };
+$("detailDelete").onclick = () => {
+  if (!confirm("Delete this book from your log? This can't be undone.")) return;
+  deleteEntry(openEntryId);
+  closeSheet("detailDialog");
+};
+
+// ---------- Quote boxes (used by the edit popup and the quick-quote popup) ----------
+const blankQuote = () => ({ id: uid("q"), text: "", page: "", photoId: "", addedAt: new Date().toISOString() });
+const realQuotes = list => list.filter(q => q.text.trim() || q.photoId).map(q => ({ ...q, text: q.text.trim(), page: String(q.page).trim() }));
+function renderQuoteBoxes(container, quotes, newPhotos) {
+  container.innerHTML = "";
+  quotes.forEach((q, idx) => {
+    const box = document.createElement("div");
+    box.className = "quote-box";
+    box.innerHTML = `<textarea placeholder="A line you want to keep...">${esc(q.text)}</textarea>
+      <div class="quote-meta">
+        <input class="page-in" placeholder="Page" value="${esc(q.page)}" />
+        <label class="photo-btn">📷 <span>${q.photoId ? "Change photo" : "Add photo"}</span><input type="file" accept="image/*" hidden /></label>
+        <img class="thumb hidden" alt="Photo for this quote" />
+        <span class="note photo-msg" style="margin:0"></span>
+        <span class="spacer"></span>
+        <button type="button" class="link-btn">Remove</button>
+      </div>`;
+    box.querySelector("textarea").oninput = ev => q.text = ev.target.value;
+    box.querySelector(".page-in").oninput = ev => q.page = ev.target.value;
+    const thumb = box.querySelector(".thumb");
+    const showThumb = async () => { const src = q.photoId && await photos.get(q.photoId); if (src) { thumb.src = src; thumb.classList.remove("hidden"); } };
+    showThumb();
+    box.querySelector("input[type=file]").onchange = async ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const msg = box.querySelector(".photo-msg");
+      msg.textContent = "Adding photo…";
+      try {
+        const id = uid("p");
+        await photos.put(id, await shrinkPhoto(file));
+        newPhotos.add(id);
+        q.photoId = id;
+        msg.textContent = "";
+        box.querySelector(".photo-btn span").textContent = "Change photo";
+        showThumb();
+      } catch (err) {
+        msg.textContent = "Couldn't read that photo. Try a JPG or PNG.";
+      }
+    };
+    box.querySelector(".link-btn").onclick = () => { quotes.splice(idx, 1); renderQuoteBoxes(container, quotes, newPhotos); };
+    container.appendChild(box);
+  });
+}
+// Delete photos that were uploaded in a popup but not kept
+function cleanupPhotos(newPhotos, keptIds) {
+  newPhotos.forEach(id => { if (!keptIds.includes(id)) photos.del(id); });
+}
+
+// ---------- Quick "add a quote" popup (for books you're reading) ----------
+function openQuickQuote(id) {
+  const e = loadLog().find(x => x.id === id);
+  if (!e) return;
+  quoteDraft = { id, quotes: [blankQuote()], newPhotos: new Set(), saved: false };
+  $("quoteFor").textContent = e.book.title;
+  $("qError").textContent = "";
+  renderQuoteBoxes($("qBoxes"), quoteDraft.quotes, quoteDraft.newPhotos);
+  openSheet("quoteDialog");
+  $("qBoxes").querySelector("textarea").focus();
+}
+$("qAnother").onclick = () => { quoteDraft.quotes.push(blankQuote()); renderQuoteBoxes($("qBoxes"), quoteDraft.quotes, quoteDraft.newPhotos); };
+$("qCancel").onclick = () => closeSheet("quoteDialog");
+$("qSave").onclick = () => {
+  const added = realQuotes(quoteDraft.quotes);
+  if (!added.length) { $("qError").textContent = "Type a quote or add a photo first."; return; }
+  const e = loadLog().find(x => x.id === quoteDraft.id);
+  const saved = saveEntry({ ...e, quotes: [...e.quotes, ...added] }, "quick_quote");
+  added.forEach(q => track("quote_added", { source: "quick", status: saved.status, has_photo: !!q.photoId, has_page: !!q.page }));
+  quoteDraft.saved = true;
+  cleanupPhotos(quoteDraft.newPhotos, photoIds(saved));
+  closeSheet("quoteDialog");
+  openDetail(saved.id);
+};
+$("quoteDialog").addEventListener("close", () => { if (quoteDraft && !quoteDraft.saved) cleanupPhotos(quoteDraft.newPhotos, []); });
+
+// ---------- Add / edit popup ----------
+const scaleBtns = [];
+for (let n = 1; n <= 10; n++) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "num"; b.textContent = n;
+  b.onclick = () => setScore(editing.rating === n ? null : n);   // tap again to clear
+  $("eScale").appendChild(b); scaleBtns.push(b);
+}
+function setScore(n) {
+  editing.rating = n;
+  scaleBtns.forEach((b, i) => { b.classList.toggle("on", i + 1 === n); b.classList.toggle("fill", !!n && i + 1 < n); });
+  const info = scoreInfo(n);
+  $("eRatingText").textContent = info ? `${n}/10 · ${info.emoji} ${info.text}` : "";
+}
+
+function renderLabelOpts() {
+  const custom = loadJSON(CUSTOM_LABELS_KEY, []);
+  const yours = [...new Set([...custom, ...editing.labels])].filter(l => !PRESET_LABELS.includes(l));
+  $("eLabelOpts").innerHTML = "";
+  const group = (name, items) => {
+    if (!items.length) return;
+    const h = document.createElement("div");
+    h.className = "label-group"; h.textContent = name;
+    $("eLabelOpts").appendChild(h);
+    items.forEach(addOpt);
+  };
+  group("Category", GENRE_NAMES); group("Themes", THEME_NAMES); group("Yours", yours);
+  function addOpt(l) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "label-opt" + (editing.labels.includes(l) ? " on" : "");
+    b.textContent = l;
+    b.onclick = () => {
+      editing.labels = editing.labels.includes(l) ? editing.labels.filter(x => x !== l) : [...editing.labels, l];
+      renderLabelOpts();
+    };
+    $("eLabelOpts").appendChild(b);
+  }
+}
+$("eAddLabel").onclick = () => {
+  const l = $("eCustomLabel").value.trim().replace(/\s+/g, " ");
+  if (!l) return;
+  const custom = loadJSON(CUSTOM_LABELS_KEY, []);
+  if (!PRESET_LABELS.includes(l) && !custom.includes(l)) {
+    try { localStorage.setItem(CUSTOM_LABELS_KEY, JSON.stringify([...custom, l])); } catch (e) {}
+  }
+  if (!editing.labels.includes(l)) editing.labels.push(l);
+  $("eCustomLabel").value = "";
+  renderLabelOpts();
+};
+$("eCustomLabel").addEventListener("keydown", ev => { if (ev.key === "Enter") $("eAddLabel").click(); });
+
+function setPickedBook(book) {
+  editing.book = book;
+  $("eBookSearch").classList.toggle("hidden", !!book);
+  $("eBookPicked").classList.toggle("hidden", !book);
+  if (book) {
+    $("eBookPicked").innerHTML = `<div class="book selected">${book.cover_i ? `<div class="cover" style="background-image:url(${coverUrl(book.cover_i)})"></div>` : `<div class="cover">📖</div>`}
+      <div><h3>${esc(book.title)}</h3><div class="by">${esc(book.author)}${book.year ? " · " + esc(book.year) : ""}</div>
+      ${editing.id ? "" : `<button class="secondary small" type="button" id="eChangeBook">Change book</button>`}</div></div>`;
+    const cb = $("eChangeBook");
+    if (cb) cb.onclick = () => setPickedBook(null);
+  }
+}
+
+function openEditor(entry, source) {
+  const e = normalizeEntry(entry || {});
+  editing = { id: e.id, book: null, rating: null, labels: [...e.labels], source,
+              quotes: e.quotes.map(q => ({ ...q })), oldPhotos: photoIds(e), newPhotos: new Set(), saved: false };
+  $("entryTitle").textContent = e.id ? "Edit book" : "Add a book";
+  $("eQ").value = ""; $("eResults").innerHTML = ""; $("eError").textContent = ""; $("eCustomLabel").value = "";
+  setPickedBook(e.book);
+  $("eStatus").value = e.status;
+  $("eDate").value = e.dateFinished;
+  setScore(e.rating);
+  renderLabelOpts();
+  ["eA1", "eA2", "eA3"].forEach((id, i) => $(id).value = e.adjectives[i] || "");
+  $("eStory").value = e.moment;
+  $("eChange").value = e.change;
+  if (!editing.quotes.length) editing.quotes.push(blankQuote());
+  renderQuoteBoxes($("eQuotes"), editing.quotes, editing.newPhotos);
+  syncReflect();
+  openSheet("entryDialog");
+}
+// What each shelf asks for:
+//   To read  -> just labels
+//   Reading  -> labels + quotes
+//   Finished -> date, rating, labels, reflection, quotes
+function syncReflect() {
+  const st = $("eStatus").value;
+  $("eDateBox").classList.toggle("hidden", st !== "finished");
+  $("eRatingBox").classList.toggle("hidden", st !== "finished");
+  $("eReflect").classList.toggle("hidden", st !== "finished");
+  $("eQuoteBox").classList.toggle("hidden", st === "want");
+}
+$("eStatus").addEventListener("change", syncReflect);
+$("addEntryBtn").onclick = () => openEditor({ status: logTab }, "tabbar_add");
+$("addBookBtn").onclick = () => openEditor({ status: logTab }, "shelf_add");
+$("eCancel").onclick = () => closeSheet("entryDialog");
+$("eAddQuote").onclick = () => { editing.quotes.push(blankQuote()); renderQuoteBoxes($("eQuotes"), editing.quotes, editing.newPhotos); };
+$("entryDialog").addEventListener("close", () => { if (editing && !editing.saved) cleanupPhotos(editing.newPhotos, []); });
+
+// Book search inside the popup (same Open Library search as Step 1)
+$("eSearchBtn").onclick = async () => {
+  const q = $("eQ").value.trim();
+  if (!q) return;
+  $("eResults").innerHTML = `<p class="note">Searching Open Library…</p>`;
+  try {
+    const seenEd = new Set();
+    const docs = (await olSearch({ q, limit: 10 })).filter(b => {
+      const k = (b.title || "").toLowerCase() + "|" + (b.author_name || []).join(",").toLowerCase();
+      if (seenEd.has(k)) return false; seenEd.add(k); return true;
+    }).slice(0, 4);
+    $("eResults").innerHTML = docs.length ? "" : `<p class="note">No match. Try title + author.</p>`;
+    docs.forEach(b => {
+      const el = document.createElement("div");
+      el.className = "book pick";
+      el.innerHTML = `${coverHtml(b)}<div><h3>${esc(b.title)}</h3><div class="by">${esc((b.author_name || []).join(", "))} · ${esc(b.first_publish_year || "")}</div></div>`;
+      el.onclick = () => setPickedBook(bookFrom(b));
+      $("eResults").appendChild(el);
+    });
+  } catch (err) {
+    $("eResults").innerHTML = `<p class="note">Couldn't reach Open Library. Click Save to keep the book with the title you typed.</p>`;
+  }
+};
+$("eQ").addEventListener("keydown", ev => { if (ev.key === "Enter") $("eSearchBtn").click(); });
+
+$("eSave").onclick = () => {
+  let book = editing.book;
+  if (!book && $("eQ").value.trim()) book = { key: "", title: $("eQ").value.trim(), author: "", year: "", cover_i: null };
+  if (!book) { $("eError").textContent = "Pick a book first."; return; }
+  const before = editing.id ? loadLog().find(x => x.id === editing.id) : findEntryByBook(book);
+  const quotes = realQuotes(editing.quotes);
+  const saved = saveEntry({
+    id: editing.id, book,
+    status: $("eStatus").value,
+    dateFinished: $("eStatus").value === "finished" ? $("eDate").value : "",
+    rating: $("eStatus").value === "finished" ? editing.rating : null,
+    labels: editing.labels,
+    // Only finished books keep a reflection (an old one is kept if you move a book back)
+    adjectives: ["eA1", "eA2", "eA3"].map(id => $(id).value.trim()).filter(Boolean),
+    moment: $("eStory").value.trim(),
+    change: $("eChange").value.trim(),
+    quotes
+  }, editing.source);
+  const beforeIds = new Set(before ? before.quotes.map(q => q.id) : []);
+  quotes.filter(q => !beforeIds.has(q.id)).forEach(q => track("quote_added", { source: "editor", status: saved.status, has_photo: !!q.photoId, has_page: !!q.page }));
+  // Remove photos that are no longer attached to any quote
+  const kept = photoIds(saved);
+  editing.oldPhotos.forEach(id => { if (!kept.includes(id)) photos.del(id); });
+  cleanupPhotos(editing.newPhotos, kept);
+  editing.saved = true;
+  closeSheet("entryDialog");
+  logTab = saved.status; logLabel = "";
+  showView("log");
+};
+
+// ---------- Profile (name, username, bio, photo) ----------
+const PROFILE_KEY = "hiddenShelf.profile.v1";
+const loadProfile = () => ({ name: "", handle: "", bio: "", hasPhoto: false, ...loadJSON(PROFILE_KEY, {}) });
+let profileDraft = null;
+async function paintAvatar(el, profile, photoSrc) {
+  const initial = (profile.name || "R").trim().charAt(0).toUpperCase();
+  const src = photoSrc !== undefined ? photoSrc : (profile.hasPhoto ? await photos.get("avatar") : (profile.pet ? PET_AVATAR : null));
+  el.style.backgroundImage = src ? `url(${src})` : "";
+  el.textContent = src ? "" : initial;
+}
+function renderProfile() {
+  const p = loadProfile();
+  $("profileName").textContent = p.name || "Your name";
+  $("profileHandle").textContent = "@" + (p.handle || "reader") + " · Hidden Shelf";
+  $("profileBio").textContent = p.bio || "Tap Edit profile to add a short bio.";
+  $("profileBio").classList.toggle("placeholder", !p.bio);
+  paintAvatar($("profileAvatar"), p);
+}
+$("editProfileBtn").onclick = () => {
+  const p = loadProfile();
+  profileDraft = { ...p, photo: undefined };   // undefined = keep current photo
+  $("pName").value = p.name; $("pHandle").value = p.handle; $("pBio").value = p.bio; $("pPhotoMsg").textContent = "";
+  paintAvatar($("pAvatar"), p);
+  openSheet("profileDialog");
+};
+$("pName").oninput = () => { if (profileDraft) paintAvatar($("pAvatar"), { ...profileDraft, name: $("pName").value }, profileDraft.photo === undefined ? undefined : profileDraft.photo); };
+$("pPhoto").onchange = async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  $("pPhotoMsg").textContent = "Adding photo…";
+  try {
+    profileDraft.photo = await shrinkPhoto(file);
+    $("pPhotoMsg").textContent = "";
+    paintAvatar($("pAvatar"), profileDraft, profileDraft.photo);
+  } catch (err) { $("pPhotoMsg").textContent = "Couldn't read that photo. Try a JPG or PNG."; }
+  ev.target.value = "";
+};
+$("pRemovePhoto").onclick = () => { profileDraft.photo = null; paintAvatar($("pAvatar"), { ...profileDraft, name: $("pName").value }, null); };
+$("pCancel").onclick = () => closeSheet("profileDialog");
+$("pSave").onclick = async () => {
+  const next = { name: $("pName").value.trim(), handle: $("pHandle").value.trim().replace(/^@/, "").replace(/\s+/g, "."), bio: $("pBio").value.trim(), hasPhoto: profileDraft.hasPhoto, pet: !!profileDraft.pet && profileDraft.photo !== null };
+  if (profileDraft.photo) { await photos.put("avatar", profileDraft.photo); next.hasPhoto = true; }
+  if (profileDraft.photo === null) { photos.del("avatar"); next.hasPhoto = false; }
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch (e) {}
+  track("profile_updated", { has_name: !!next.name, has_bio: !!next.bio, has_photo: next.hasPhoto });
+  closeSheet("profileDialog");
+  renderProfile();
+};
+
+// =====================================================================
+// DEMO DATA: a sample profile (with a cat photo) and a shelf of books,
+// loaded once on a first visit so the app never looks empty in a demo.
+// =====================================================================
+const DEMO_KEY = "hiddenShelf.demoSeeded.v1";
+const PET_AVATAR = "data:image/jpeg;base64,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";
+
+const B = (key, title, author, year, cover_i) => ({ key: "/works/" + key, title, author, year, cover_i });
+const BOOKS = {
+  kitchen: B("OL2637558W", "Kitchen", "Banana Yoshimoto", 1988, 569477),
+  cstore: B("OL19744024W", "Convenience Store Woman", "Sayaka Murata", 2016, 9315164),
+  housekeeper: B("OL8397574W", "The Housekeeper and the Professor", "Yoko Ogawa", 2003, 6609000),
+  stoner: B("OL3511459W", "Stoner", "John Williams", 1965, 8310729),
+  piranesi: B("OL20893680W", "Piranesi", "Susanna Clarke", 2020, 10226290),
+  klara: B("OL20883297W", "Klara and the Sun", "Kazuo Ishiguro", 2021, 10648686),
+  remains: B("OL59048W", "The Remains of the Day", "Kazuo Ishiguro", 1989, 95742),
+  norwegian: B("OL2625457W", "Norwegian Wood", "Haruki Murakami", 1987, 2237620),
+  coffee: B("OL20832477W", "Before the Coffee Gets Cold", "Toshikazu Kawaguchi", 2015, 10138333),
+  vegetarian: B("OL17334243W", "The Vegetarian", "Han Kang", 2007, 7412625),
+  hmart: B("OL22448002W", "Crying in H Mart", "Michelle Zauner", 2021, 10462708),
+  moscow: B("OL17797130W", "A Gentleman in Moscow", "Amor Towles", 2016, 11326818),
+  prince: B("OL24259583W", "The Little Prince", "Antoine de Saint-Exupéry", 1943, 10746692),
+  pachinko: B("OL17762217W", "Pachinko", "Min Jin Lee", 2017, 8044605),
+  smallthings: B("OL23020966W", "Small Things Like These", "Claire Keegan", 2021, 10507091),
+  tomorrow: B("OL26004554W", "Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin", 2022, 12859975),
+  sweetgrass: B("OL16819897W", "Braiding Sweetgrass", "Robin Wall Kimmerer", 2013, 7281575),
+  memory: B("OL45560574W", "The Memory Police", "Yoko Ogawa", 1994, 15223719),
+  circe: B("OL18012166W", "Circe", "Madeline Miller", 2018, 8739376),
+  bluets: B("OL5814581W", "Bluets", "Maggie Nelson", 2009, 8457107),
+  hours: B("OL30838W", "The Hours", "Michael Cunningham", 1998, 223032),
+  dalloway: B("OL39349W", "Mrs Dalloway", "Virginia Woolf", 1925, 6397580),
+  foster: B("OL19956847W", "Foster", "Claire Keegan", 2010, 10335372),
+  giovanni: B("OL228702W", "Giovanni's Room", "James Baldwin", 1956, 97395),
+  abandonment: B("OL8958583W", "The Days of Abandonment", "Elena Ferrante", 2002, 961726),
+  levy: B("OL19980148W", "Things I Don't Want to Know", "Deborah Levy", 2013, 12135639),
+  belljar: B("OL1865528W", "The Bell Jar", "Sylvia Plath", 1963, 8477115),
+  letthem: B("OL39181496W", "The Let Them Theory", "Mel Robbins", 2024, 15164500),
+  brain: B("OL8254843W", "The Brain That Changes Itself", "Norman Doidge", 2007, 1333251),
+  bodyscore: B("OL18147687W", "The Body Keeps the Score", "Bessel van der Kolk", 2014, 8315367),
+  thinking: B("OL15992072W", "Thinking, Fast and Slow", "Daniel Kahneman", 2011, 13290711)
+};
+
+// [book, status, date finished, rating, labels, three words, note, quotes]
+// Added in the second demo update (self-growth and brain books)
+const DEMO_EXTRA = [
+  ["letthem", "finished", "2026-11-25", 9, ["🌱 Self-growth", "🧠 Psychology"], ["reflective", "insightful", "healing"], "Letting other people be who they are, and putting that energy back into my own life.", ["Stop trying to control other people; spend that energy on yourself."]],
+  ["brain", "finished", "2026-11-20", 9, ["🧠 Psychology"], ["hopeful", "surprising", "eye-opening"], "Stories of people whose brains rewired themselves after a stroke.", ["Neuroplasticity: the brain keeps changing with what we practice."]],
+  ["bodyscore", "reading", "", null, ["🧠 Psychology", "💔 Grief & healing"], ["heavy", "important"], "", []],
+  ["thinking", "want", "", null, ["🧠 Psychology", "💼 Business"], [], "", []]
+];
+const DEMO_LOG = [
+  ...DEMO_EXTRA,
+  ["kitchen", "finished", "2026-11-14", 10, ["🌍 Translated lit", "💔 Grief & healing", "🍳 Food"], ["quiet", "tender", "healing"], "Mikage cooking at midnight to feel at home again.", ["Kitchens are the place where she feels safest, even after losing everyone.", "Grief and hunger sit side by side in this book."]],
+  ["smallthings", "finished", "2026-11-02", 9, ["👨‍👩‍👧 Family"], ["small", "brave", "wintry"], "Bill choosing to do the right thing on the walk home.", ["One quiet choice can be the bravest thing a person does."]],
+  ["housekeeper", "finished", "2026-10-21", 9, ["🌍 Translated lit", "👨‍👩‍👧 Family"], ["gentle", "warm", "curious"], "The professor's notes pinned to his suit so he can remember.", []],
+  ["piranesi", "finished", "2026-10-05", 9, ["🐉 Fantasy"], ["strange", "peaceful", "wondrous"], "Counting the statues in the endless house.", ["The house is kind to the one who pays attention to it."]],
+  ["cstore", "finished", "2026-09-18", 8, ["🌍 Translated lit", "😂 Humor"], ["odd", "funny", "honest"], "Keiko hearing the store's sounds like music.", []],
+  ["klara", "finished", "2026-09-01", 8, ["🚀 Sci-fi", "👨‍👩‍👧 Family"], ["hopeful", "lonely", "soft"], "Klara waiting for the Sun in the field.", []],
+  ["stoner", "finished", "2026-08-12", 10, ["💭 Philosophy"], ["quiet", "sad", "beautiful"], "A plain life told so carefully that it feels huge.", ["A small life is still a whole life."]],
+  ["remains", "finished", "2026-07-25", 9, ["📜 History"], ["restrained", "regretful", "elegant"], "Stevens on the pier at the end, finally letting himself feel.", []],
+  ["coffee", "finished", "2026-07-03", 7, ["🌍 Translated lit", "💔 Grief & healing"], ["cozy", "bittersweet", "short"], "You can go back in time, but nothing changes except you.", []],
+  ["vegetarian", "finished", "2026-06-10", 8, ["🌍 Translated lit"], ["dark", "strange", "haunting"], "Yeong-hye refusing meat and everyone around her falling apart.", []],
+  ["hmart", "finished", "2026-05-22", 9, ["🍳 Food", "💔 Grief & healing", "👨‍👩‍👧 Family"], ["raw", "loving", "delicious"], "Cooking her mom's recipes from YouTube videos.", ["Food is how she keeps talking to her mom."]],
+  ["moscow", "finished", "2026-04-30", 8, ["📜 History", "😂 Humor"], ["charming", "witty", "warm"], "The Count making a whole world inside one hotel.", []],
+  ["prince", "finished", "2026-04-02", 10, ["💭 Philosophy"], ["simple", "wise", "tender"], "The fox explaining what it means to be tamed.", ["What makes something precious is the time you spend on it."]],
+  ["norwegian", "finished", "2026-03-11", 7, ["🌍 Translated lit", "💕 Romance"], ["melancholy", "dreamy", "young"], "Walking with Naoko in the rain.", []],
+  ["pachinko", "finished", "2026-02-15", 9, ["📜 History", "👨‍👩‍👧 Family"], ["epic", "patient", "moving"], "Sunja selling kimchi at the train station to survive.", []],
+  ["tomorrow", "reading", "", null, ["🎨 Art & design"], ["playful", "nostalgic"], "", ["Making games together is its own kind of love story."]],
+  ["sweetgrass", "reading", "", null, ["🌱 Self-growth"], ["calm", "grateful"], "", []],
+  ["memory", "reading", "", null, ["🌍 Translated lit"], ["eerie", "quiet"], "", []],
+  ["circe", "want", "", null, ["🐉 Fantasy"], [], "", []],
+  ["bluets", "want", "", null, ["🖋️ Poetry"], [], "", []],
+  ["hours", "want", "", null, [], [], "", []],
+  ["dalloway", "want", "", null, [], [], "", []]
+];
+
+function seedDemoData() {
+  try { seedDemoDataNow(); } catch (e) {}
+}
+const demoEntry = ([k, status, date, rating, labels, adjectives, moment, quotes], i) => normalizeEntry({
+  id: "demo_" + k, book: BOOKS[k], status, dateFinished: date, rating, labels, adjectives, moment, change: "",
+  quotes: quotes.map((text, j) => ({ id: `demoq_${k}_${j}`, text, page: "", photoId: "", addedAt: date || "" })),
+  createdAt: new Date(Date.now() - i * 86400000).toISOString()
+});
+function seedDemoDataNow() {
+  let seeded = null;
+  try { seeded = localStorage.getItem(DEMO_KEY); } catch (e) { return; }
+  if (seeded === "3") return;
+  if (!seeded) {
+    // First visit: load the whole demo shelf (only if the log is empty)
+    if (!loadLog().length) storeLog(DEMO_LOG.map(demoEntry));
+  } else {
+    // Already had the first demo shelf: add only the new example books
+    const list = loadLog();
+    const extra = DEMO_EXTRA.map(demoEntry).filter(e => !list.some(x => sameBook(x.book, e.book)));
+    storeLog([...extra, ...list]);
+  }
+  // Demo profile (also replaces the older "Mochi & Me" demo profile)
+  const p = loadJSON(PROFILE_KEY, null);
+  if (!p || !p.name || p.name === "Mochi & Me") {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({
+      name: "Peanut Hou", handle: "peanut.hou", hasPhoto: false, pet: true,
+      bio: "Reading with my orange cat on my lap 🐱\nQuiet books, translated lit, brain & self-growth."
+    }));
+  }
+  localStorage.setItem(DEMO_KEY, "3");
+}
+
+// =====================================================================
+// EXPLORE: other readers' book posts. You can like, comment, follow,
+// and add their book to your To read shelf. (Demo posts for now.)
+// =====================================================================
+const SOCIAL_KEY = "hiddenShelf.social.v1";
+const loadSocial = () => ({ following: [], liked: [], comments: {}, ...loadJSON(SOCIAL_KEY, {}) });
+const storeSocial = s => { try { localStorage.setItem(SOCIAL_KEY, JSON.stringify(s)); } catch (e) {} };
+
+const READERS = {
+  jules: { name: "Jules Moreau", handle: "jules.beachreads", color: "#d9824b" },
+  theo: { name: "Theo Martins", handle: "theo_on_the_couch", color: "#7a6bb5" },
+  aiko: { name: "Aiko Tanaka", handle: "aiko.bookmarks", color: "#c65b7c" },
+  noor: { name: "Noor Haddad", handle: "noor.annotates", color: "#4f8fa8" },
+  lena: { name: "Lena Park", handle: "lena.reads", color: "#5f8a4a" },
+  mateo: { name: "Mateo Silva", handle: "mateo.trainreads", color: "#b0893e" },
+  sam: { name: "Sam Rivera", handle: "samreadsslow", color: "#8a5a44" }
+};
+// scene = where the photo was taken; props = little things in the photo
+const POSTS = [
+  { id: "p1", title: "Cried on the beach over 90 pages 🥲", h: 300, by: "jules", ago: "2h", scene: "beach", book: "foster", rating: 10, words: ["tender", "quiet", "aching"], likes: 214,
+    book_pos: "left:120px;top:96px;transform:rotate(-12deg)", props: [["🕶️", "left:40px;top:150px;font-size:34px"], ["🐚", "left:250px;top:180px;font-size:26px"], ["🧴", "left:270px;top:110px;font-size:30px"]],
+    text: "Read this in one sitting on the sand. Under 100 pages and I had to put my sunglasses on so nobody saw me cry. A summer, a farm, and a child finally being cared for.",
+    comments: [["aiko", "Keegan never misses.", "1h"], ["theo", "Adding this to my list right now.", "45m"]] },
+  { id: "p2", title: "Sunday couch read: Baldwin broke me", h: 250, by: "theo", ago: "5h", scene: "couch", book: "giovanni", rating: 9, words: ["raw", "lyrical", "haunting"], likes: 142,
+    book_pos: "left:150px;top:62px;transform:rotate(6deg)", props: [["☕", "left:262px;top:150px;font-size:30px"], ["🧶", "left:40px;top:160px;font-size:28px"]],
+    text: "Sunday on the couch, blanket on, tea gone cold. Baldwin writes about shame and love so honestly it hurts. Paris feels like a fever dream.",
+    comments: [["lena", "This one stayed with me for weeks.", "3h"]] },
+  { id: "p3", title: "Not a cozy café book (in the best way)", h: 280, by: "aiko", ago: "1d", scene: "cafe", book: "abandonment", rating: 8, words: ["furious", "sharp", "gripping"], likes: 98,
+    book_pos: "left:70px;top:70px;transform:rotate(-5deg)", props: [["☕", "left:210px;top:110px;font-size:40px"], ["🥐", "left:250px;top:170px;font-size:30px"]],
+    text: "Not a cozy café read, but I couldn't stop. Ferrante goes straight into the mess of a marriage ending. Brutal and brilliant.",
+    comments: [["noor", "The dog scene. I still think about it.", "20h"], ["sam", "Is it as intense as the Naples books?", "18h"], ["aiko", "@samreadsslow more intense, honestly", "17h"]] },
+  { id: "p4", title: "3 nights, 1 tiny book, half of it underlined", h: 320, by: "noor", ago: "1d", scene: "bed", book: "levy", rating: 9, words: ["wise", "witty", "freeing"], likes: 176,
+    book_pos: "left:150px;top:70px;transform:rotate(9deg)", props: [["🕯️", "left:40px;top:150px;font-size:32px"], ["🌙", "left:270px;top:20px;font-size:26px"]],
+    text: "Three nights of bedtime reading. A small book about writing, leaving, and starting again. I underlined half of it.",
+    comments: [["jules", "Her living autobiography series is so good.", "22h"]] },
+  { id: "p5", title: "The perfect commute book 💙", h: 260, by: "mateo", ago: "2d", scene: "train", book: "bluets", rating: 9, words: ["blue", "fragmented", "intimate"], likes: 87,
+    book_pos: "left:110px;top:58px;transform:rotate(-7deg)", props: [["🎧", "left:260px;top:150px;font-size:30px"]],
+    text: "Read on the train to Boston. Short numbered thoughts about the color blue and heartbreak. Perfect for small pockets of time.",
+    comments: [] },
+  { id: "p6", title: "Picnic + Plath = weird combo, great book", h: 300, by: "lena", ago: "3d", scene: "park", book: "belljar", rating: 8, words: ["dark", "honest", "unforgettable"], likes: 131,
+    book_pos: "left:140px;top:76px;transform:rotate(-14deg)", props: [["🍓", "left:50px;top:170px;font-size:28px"], ["🌳", "left:250px;top:30px;font-size:46px"]],
+    text: "Picnic read, which is funny because it is not a sunny book. Esther's voice is so clear and so sharp. Hard to read, impossible to forget.",
+    comments: [["theo", "The fig tree passage!", "2d"]] },
+  { id: "p7", title: "Rainy window, one brave choice ☔", h: 250, by: "sam", ago: "4d", scene: "window", book: "smallthings", rating: 10, words: ["small", "brave", "wintry"], likes: 203,
+    book_pos: "left:116px;top:82px;transform:rotate(4deg)", props: [["🌧️", "left:52px;top:34px;font-size:28px"], ["🍵", "left:250px;top:180px;font-size:30px"]],
+    text: "Rainy afternoon by the window. Short, quiet, and it builds to one decision that made me hold my breath. Perfect December book.",
+    comments: [["jules", "Keegan again! We have the same taste.", "3d"]] },
+  { id: "p8", title: "Math has never felt this warm 🔢", h: 270, by: "sam", ago: "5d", scene: "cafe", book: "housekeeper", rating: 9, words: ["gentle", "warm", "curious"], likes: 118,
+    book_pos: "left:84px;top:66px;transform:rotate(-6deg)", props: [["🍰", "left:220px;top:150px;font-size:34px"], ["☕", "left:262px;top:90px;font-size:30px"]],
+    text: "A housekeeper, her son, and a professor whose memory lasts 80 minutes. Somehow a book about numbers made me feel so cared for.",
+    comments: [["aiko", "Ogawa is a quiet genius.", "4d"]] },
+  { id: "p9", title: "Fell asleep dreaming of the House 🌊", h: 310, by: "jules", ago: "6d", scene: "bed", book: "piranesi", rating: 9, words: ["strange", "peaceful", "wondrous"], likes: 167,
+    book_pos: "left:150px;top:66px;transform:rotate(-8deg)", props: [["🌙", "left:40px;top:20px;font-size:26px"], ["🧸", "left:40px;top:150px;font-size:34px"]],
+    text: "Halls of statues, tides inside a house, and a narrator who is kind to everything. Weird in the most comforting way.",
+    comments: [] },
+  { id: "p10", title: "Your brain can change. This book proved it 🧠", h: 280, by: "theo", ago: "1w", scene: "park", book: "brain", rating: 8, words: ["hopeful", "surprising", "eye-opening"], likes: 95,
+    book_pos: "left:120px;top:70px;transform:rotate(8deg)", props: [["🥤", "left:60px;top:160px;font-size:28px"], ["🌳", "left:250px;top:30px;font-size:46px"]],
+    text: "Real stories about neuroplasticity: people relearning to see, move and feel after doctors said they couldn't. Made me want to practice everything.",
+    comments: [["noor", "Reading this next!", "6d"]] }
+];
+
+const initials = name => name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+const miniAvatar = r => r === "you"
+  ? `<div class="mini-avatar" style="background:url(${PET_AVATAR}) center/cover"></div>`
+  : `<div class="mini-avatar" style="background:${READERS[r].color}">${esc(initials(READERS[r].name))}</div>`;
+const nameOf = r => r === "you" ? (loadProfile().handle || "you") : READERS[r].handle;
+const postComments = (post, social) => [...post.comments.map(([who, text, when]) => ({ who, text, when })), ...(social.comments[post.id] || [])];
+
+function saveButtonLabel(book) {
+  const e = findEntryByBook(book);
+  if (!e) return { text: "+ To read", done: false };
+  return { text: e.status === "want" ? "✓ In To read" : "✓ On your shelf", done: true };
+}
+
+// The photo: a CSS scene with the real cover, drawn 330px wide and scaled to fit
+const sceneHtml = (post, book) => `<div class="sbox" style="aspect-ratio:330/${post.h}">
+  <div class="scene ${post.scene}" style="height:${post.h}px">
+    <div class="ph-book" style="background-image:url(${coverUrl(book.cover_i)});${post.book_pos}"></div>
+    ${post.props.map(([e, s]) => `<span class="prop" style="${s}">${e}</span>`).join("")}
+    <div class="shine"></div>
+  </div></div>`;
+function fitScenes() {
+  document.querySelectorAll(".sbox").forEach(t => { if (t.clientWidth) t.style.setProperty("--k", t.clientWidth / 330); });
+}
+window.addEventListener("resize", fitScenes);
+
+// Small card in the two-column grid (photo, caption, who, likes)
+function renderExplore() {
+  const social = loadSocial();
+  const feed = $("exploreFeed");
+  feed.innerHTML = "";
+  POSTS.forEach(post => {
+    const r = READERS[post.by], book = BOOKS[post.book];
+    const liked = social.liked.includes(post.id);
+    const el = document.createElement("article");
+    el.className = "xcard";
+    el.innerHTML = `${sceneHtml(post, book)}
+      <div class="cap">${esc(post.title)}</div>
+      <div class="meta">${miniAvatar(post.by)}<span class="who">${esc(r.handle)}</span>
+        <button class="xlike ${liked ? "liked" : ""}" aria-label="Like">${liked ? "♥" : "♡"} ${post.likes + (liked ? 1 : 0)}</button></div>`;
+    el.onclick = () => openPost(post.id);
+    el.querySelector(".xlike").onclick = ev => { ev.stopPropagation(); toggleLike(post.id); };
+    feed.appendChild(el);
+  });
+  renderPostSheet();
+  fitScenes();
+}
+
+// The full post, shown in a pop-up when you tap a card
+let openPostId = null;
+function renderPostSheet() {
+  if (!openPostId) return;
+  const post = POSTS.find(p => p.id === openPostId);
+  const social = loadSocial();
+  const r = READERS[post.by], book = BOOKS[post.book], info = scoreInfo(post.rating);
+  const following = social.following.includes(post.by);
+  const liked = social.liked.includes(post.id);
+  const comments = postComments(post, social);
+  const save = saveButtonLabel(book);
+  const el = $("postBody");
+  el.innerHTML = `<article class="post in-sheet">
+      <div class="post-head">${miniAvatar(post.by)}
+        <div class="post-who"><b>${esc(r.name)}</b><span>@${esc(r.handle)} · ${esc(post.ago)}</span></div>
+        <button class="follow ${following ? "on" : ""}">${following ? "Following" : "Follow"}</button>
+      </div>
+      ${sceneHtml(post, book)}
+      <div class="post-actions">
+        <button class="icon-btn like ${liked ? "liked" : ""}" aria-label="Like"><span class="i">${liked ? "♥" : "♡"}</span>${post.likes + (liked ? 1 : 0)}</button>
+        <button class="icon-btn comment" aria-label="Comments"><span class="i">💬</span>${comments.length}</button>
+        <button class="save-btn ${save.done ? "done" : ""}" ${save.done ? "disabled" : ""}>${save.text}</button>
+      </div>
+      <div class="post-body">
+        <div class="post-book">${esc(book.title)} <span class="by">· ${esc(book.author)}</span></div>
+        <div class="post-score">${info.emoji} ${post.rating}/10 · ${esc(info.text)}</div>
+        <div>${post.words.map(w => `<span class="chip">${esc(w)}</span>`).join("")}</div>
+        <p class="post-text"><b>${esc(r.handle)}</b>${esc(post.text)}</p>
+        <button class="more-comments">${comments.length ? `View all ${comments.length} comment${comments.length > 1 ? "s" : ""}` : "Add a comment…"}</button>
+      </div></article>`;
+  el.querySelector(".follow").onclick = () => toggleFollow(post.by);
+  el.querySelector(".like").onclick = () => toggleLike(post.id);
+  el.querySelector(".comment").onclick = () => openComments(post.id);
+  el.querySelector(".more-comments").onclick = () => openComments(post.id);
+  el.querySelector(".save-btn").onclick = () => {
+    saveEntry({ ...blankEntry(), book, status: "want", adjectives: [] }, "explore");
+    track("explore_saved_to_read", { post: post.id, book: book.title });
+    renderExplore();
+  };
+  fitScenes();
+}
+function openPost(postId) {
+  openPostId = postId;
+  openSheet("postDialog");
+  renderPostSheet();
+  track("post_opened", { post: postId });
+}
+$("postDialog").addEventListener("close", () => { openPostId = null; });
+$("postClose").onclick = () => closeSheet("postDialog");
+
+function toggleFollow(reader) {
+  const s = loadSocial();
+  const on = !s.following.includes(reader);
+  s.following = on ? [...s.following, reader] : s.following.filter(x => x !== reader);
+  storeSocial(s);
+  track("reader_followed", { reader, following: on });
+  renderExplore();
+}
+function toggleLike(postId) {
+  const s = loadSocial();
+  const on = !s.liked.includes(postId);
+  s.liked = on ? [...s.liked, postId] : s.liked.filter(x => x !== postId);
+  storeSocial(s);
+  track("post_liked", { post: postId, liked: on });
+  renderExplore();
+}
+
+let commentPostId = null;
+function renderComments() {
+  const post = POSTS.find(p => p.id === commentPostId);
+  const list = postComments(post, loadSocial());
+  $("commentsFor").textContent = `${BOOKS[post.book].title} · posted by @${READERS[post.by].handle}`;
+  $("commentList").innerHTML = list.length ? list.map(c => `<div class="comment">${miniAvatar(c.who)}
+      <div><b>${esc(nameOf(c.who))}</b>${esc(c.text)}<span class="when">${esc(c.when)}</span></div></div>`).join("")
+    : `<p class="note">No comments yet. Be the first.</p>`;
+}
+function openComments(postId) {
+  commentPostId = postId;
+  $("commentText").value = "";
+  renderComments();
+  openSheet("commentsDialog");
+}
+function postComment() {
+  const text = $("commentText").value.trim();
+  if (!text || !commentPostId) return;
+  const s = loadSocial();
+  s.comments[commentPostId] = [...(s.comments[commentPostId] || []), { who: "you", text, when: "now" }];
+  storeSocial(s);
+  track("comment_added", { post: commentPostId, length: text.length });
+  $("commentText").value = "";
+  renderComments();
+  renderExplore();
+}
+$("commentPost").onclick = postComment;
+$("commentText").addEventListener("keydown", ev => { if (ev.key === "Enter") postComment(); });
+$("commentClose").onclick = () => closeSheet("commentsDialog");
+
+// =====================================================================
+// BOOK CLUB: small reading groups (demo data, saved in this browser)
+//   open clubs = join right away; private clubs = request, the host approves
+// =====================================================================
+const CLUB_KEY = "hiddenShelf.clubs.v1";
+const CLUBS = [
+  { id: "quiet", name: "Quiet Translated Lit", emoji: "🍵", privacy: "open", book: "housekeeper", chapter: 4, chapters: 11, members: ["aiko", "noor", "lena", "sam"], count: 24,
+    next: "Sun, Dec 7 · 7:00 pm · online", about: "One translated novel a month. Slow, gentle discussion, no spoilers past the week's chapters.",
+    posts: [["aiko", "Chapter 3: the note pinned to his sleeve that says his memory lasts 80 minutes. I had to put the book down.", "2h"],
+            ["noor", "I love that math is how they say \"I care about you\" to each other.", "5h"],
+            ["lena", "Reminder: this week is chapters 4–6!", "1d"]] },
+  { id: "brain", name: "Brain & Self-Growth", emoji: "🧠", privacy: "open", book: "bodyscore", chapter: 7, chapters: 20, members: ["theo", "mateo", "noor"], count: 41,
+    next: "Wed, Dec 3 · 8:30 pm · online", about: "Science-backed books about the mind, habits and healing. We try one idea from each chapter in real life.",
+    posts: [["theo", "Part 2 on how the body stores stress is heavy but so useful. Take breaks!", "3h"],
+            ["mateo", "Tried the breathing exercise from chapter 6 before a meeting. It worked?!", "1d"]] },
+  { id: "sunday", name: "Sunday Slow Readers", emoji: "☕", privacy: "open", book: "smallthings", chapter: 1, chapters: 7, members: ["sam", "jules"], count: 18,
+    next: "Sun, Dec 7 · 10:00 am · Brooklyn café", about: "Short, quiet books read over coffee. One book every two weeks.", posts: [["sam", "Starting Small Things Like These this week. It's only 120 pages!", "6h"]] },
+  { id: "japan", name: "Japanese Fiction Circle", emoji: "🌸", privacy: "request", book: "memory", chapter: 9, chapters: 28, members: ["aiko", "lena"], count: 12,
+    next: "Fri, Dec 5 · 7:00 pm · online", about: "A small group (max 15) reading Japanese novels in translation. The host approves new members.", posts: [] },
+  { id: "memoir", name: "Memoir Mondays", emoji: "🪞", privacy: "request", book: "hmart", chapter: 3, chapters: 19, members: ["noor"], count: 9,
+    next: "Mon, Dec 8 · 8:00 pm · online", about: "Real lives, honest talk. We share one memory each week that the book brought back.", posts: [] },
+  { id: "surreal", name: "Strange & Surreal", emoji: "🌀", privacy: "open", book: "piranesi", chapter: 2, chapters: 7, members: ["theo", "jules", "mateo"], count: 33,
+    next: "Thu, Dec 4 · 9:00 pm · online", about: "Labyrinths, dreams and books that don't follow the rules.", posts: [] }
+];
+const loadClubs = () => ({ joined: ["quiet", "brain"], requested: [], posts: {}, ...loadJSON(CLUB_KEY, {}) });
+const storeClubs = s => { try { localStorage.setItem(CLUB_KEY, JSON.stringify(s)); } catch (e) {} };
+const clubFaces = c => `<div class="club-faces">${c.members.slice(0, 4).map(miniAvatar).join("")}<span>${c.count} members</span></div>`;
+const clubCover = c => `<div class="cover" style="background-image:url(${coverUrl(BOOKS[c.book].cover_i)})"></div>`;
+
+function renderClubs() {
+  const s = loadClubs();
+  const mine = CLUBS.filter(c => s.joined.includes(c.id));
+  const others = CLUBS.filter(c => !s.joined.includes(c.id));
+  $("myClubs").innerHTML = mine.length ? mine.map(c => `<div class="club" data-club="${c.id}">${clubCover(c)}
+      <div class="club-info"><div class="club-name">${c.emoji} ${esc(c.name)}</div>
+        <div class="club-reading">Reading <b>${esc(BOOKS[c.book].title)}</b> · chapter ${c.chapter} of ${c.chapters}</div>
+        <div class="club-progress"><i style="width:${Math.round(c.chapter / c.chapters * 100)}%"></i></div>
+        <div class="club-meta">Next meet: ${esc(c.next)}</div>${clubFaces(c)}</div></div>`).join("")
+    : `<p class="note">You haven't joined a club yet. Find one below.</p>`;
+  $("findClubs").innerHTML = others.map(c => {
+    const pending = s.requested.includes(c.id);
+    const action = c.privacy === "open"
+      ? `<button class="small" data-join="${c.id}">Join</button>`
+      : pending ? `<span class="pending">⏳ Request sent</span><button class="secondary small" data-cancel="${c.id}">Cancel</button>`
+      : `<button class="secondary small" data-request="${c.id}">Request to join</button>`;
+    return `<div class="club find">${clubCover(c)}
+      <div class="club-info"><div class="club-name">${c.emoji} ${esc(c.name)}<span class="club-badge ${c.privacy === "open" ? "" : "private"}">${c.privacy === "open" ? "Open" : "🔒 Private"}</span></div>
+        <div class="club-meta">${esc(c.about)}</div>
+        <div class="club-reading">Now reading <b>${esc(BOOKS[c.book].title)}</b></div>${clubFaces(c)}
+        <div class="club-actions">${action}</div></div></div>`;
+  }).join("");
+  $("myClubs").querySelectorAll("[data-club]").forEach(el => el.onclick = () => openClub(el.dataset.club));
+  $("findClubs").querySelectorAll("[data-join]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.joined = [...st.joined, b.dataset.join]; storeClubs(st);
+    track("club_joined", { club: b.dataset.join });
+    renderClubs(); openClub(b.dataset.join);
+  });
+  $("findClubs").querySelectorAll("[data-request]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.requested = [...st.requested, b.dataset.request]; storeClubs(st);
+    track("club_join_requested", { club: b.dataset.request });
+    renderClubs();
+  });
+  $("findClubs").querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => {
+    const st = loadClubs(); st.requested = st.requested.filter(x => x !== b.dataset.cancel); storeClubs(st);
+    renderClubs();
+  });
+}
+
+let openClubId = null;
+function renderClubSheet() {
+  const c = CLUBS.find(x => x.id === openClubId);
+  const book = BOOKS[c.book];
+  const posts = [...(loadClubs().posts[c.id] || []).slice().reverse().map(p => [p.who, p.text, p.when]), ...c.posts];
+  $("clubBody").innerHTML = `<h2>${c.emoji} ${esc(c.name)}</h2>
+    <div class="club-detail-top">${clubCover(c)}<div>
+      <div class="club-meta">Now reading</div><div class="club-name">${esc(book.title)}</div>
+      <div class="club-meta">${esc(book.author)}</div>
+      <div class="club-reading">Chapter ${c.chapter} of ${c.chapters}</div>
+      <div class="club-progress"><i style="width:${Math.round(c.chapter / c.chapters * 100)}%"></i></div></div></div>
+    <div class="club-next">📅 Next meet: ${esc(c.next)}</div>
+    <p class="club-meta">${esc(c.about)}</p>${clubFaces(c)}
+    <h2 style="margin-top:16px">Discussion</h2>
+    ${posts.length ? posts.map(([who, text, when]) => `<div class="comment">${miniAvatar(who)}<div><b>${esc(nameOf(who))}</b>${esc(text)}<span class="when">${esc(when)}</span></div></div>`).join("")
+      : `<p class="note">No posts yet. Say hi to the club!</p>`}`;
+}
+function openClub(id) {
+  openClubId = id;
+  $("clubInput").value = "";
+  renderClubSheet();
+  track("club_opened", { club: id });
+  openSheet("clubDialog");
+}
+function postToClub() {
+  const text = $("clubInput").value.trim();
+  if (!text || !openClubId) return;
+  const s = loadClubs();
+  s.posts[openClubId] = [...(s.posts[openClubId] || []), { who: "you", text, when: "now" }];
+  storeClubs(s);
+  track("club_post_added", { club: openClubId, length: text.length });
+  $("clubInput").value = "";
+  renderClubSheet();
+}
+$("clubSend").onclick = postToClub;
+$("clubInput").addEventListener("keydown", ev => { if (ev.key === "Enter") postToClub(); });
+$("clubClose").onclick = () => closeSheet("clubDialog");
+$("clubLeave").onclick = () => {
+  const s = loadClubs(); s.joined = s.joined.filter(x => x !== openClubId); storeClubs(s);
+  track("club_left", { club: openClubId });
+  closeSheet("clubDialog");
+  renderClubs();
+};
+
+seedDemoData();
+renderExplore();
+</script>
+</body>
+</html>
